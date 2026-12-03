@@ -1,0 +1,217 @@
+# Study configuration. One file per report, kept in the report output folder.
+# This example is the South Africa market study (PyPSA run 2610_SAPP_RSA).
+
+[study]
+title = "South Africa Electricity Market Study"
+short_title = "RSA Market Study"
+file_stem = "RSA Market Study"          # output: YYMMDD <file_stem> vN DRAFT.pptx
+date_label = "December 2026"
+input_folder = "/mnt/project-files/2610_SAPP_RSA/Results"
+output_folder = "/home/user/rsa_test"
+currency_symbol = "R"
+price_unit = "R/MWh"                    # the PyPSA files label rand values as $/MWh
+first_year = 2026
+last_year = 2050
+table_years = [2026, 2028, 2030, 2035, 2040, 2045, 2050]
+snapshot_years = [2035, 2040]           # years for average-day and duration views
+price_cap_threshold = 5900              # hours at or above this count as cap-price hours
+low_price_threshold = 50                # hours below this count as low-price hours
+milestone_years = [2030, 2040, 2050]    # years for grouped bars and headline numbers
+main_scenario = "Mod"                   # scenario used for single-scenario analytics
+modules = ["megaflex"]                  # optional modules; megaflex applies to South Africa only
+
+# Scenarios in the order they must appear everywhere (low price first).
+# role = "core": full analysis. role = "variant": price comparison against its base.
+[[scenarios]]
+id = "Fast"
+label = "Fast"
+role = "core"
+colour = "5EAAA8"
+price_file = "261015 Fast_Opt buses_t-marginal_price-B_RSA.xlsx"
+links_file = "Links Combined/Fast_links_parameters_combined.xlsx"
+
+[[scenarios]]
+id = "Mod"
+label = "Mod"
+role = "core"
+colour = "2E5651"
+price_file = "261015 Mod_Opt buses_t-marginal_price-B_RSA.xlsx"
+links_file = "Links Combined/Mod_links_parameters_combined.xlsx"
+
+[[scenarios]]
+id = "Slow"
+label = "Slow"
+role = "core"
+colour = "F05945"
+price_file = "261015 Slow_Opt buses_t-marginal_price-B_RSA.xlsx"
+links_file = "Links Combined/Slow_links_parameters_combined.xlsx"
+
+[[scenarios]]
+id = "Fast_B"
+label = "Fast-B"
+role = "variant"
+group = "B"
+base = "Fast"
+price_file = "261015 Fast_B buses_t-marginal_price-B_RSA.xlsx"
+links_file = "Links Combined/Fast_B links_parameters_combined.xlsx"
+
+[[scenarios]]
+id = "Mod_B"
+label = "Mod-B"
+role = "variant"
+group = "B"
+base = "Mod"
+price_file = "261015 Mod_B buses_t-marginal_price-B_RSA.xlsx"
+links_file = "Links Combined/Mod_B links_parameters_combined.xlsx"
+
+[[scenarios]]
+id = "Slow_B"
+links_units = "base"              # this export is in MWh and rand, not GWh and R million
+label = "Slow-B"
+role = "variant"
+group = "B"
+base = "Slow"
+price_file = "261015 Slow_B buses_t-marginal_price-B_RSA.xlsx"
+links_file = "Links Combined/Slow_B links_parameters_combined.xlsx"
+
+[[scenarios]]
+id = "SAWEM_Fast"
+links_units = "base"              # this export is in MWh and rand, not GWh and R million
+label = "SAWEM Fast"
+role = "variant"
+group = "SAWEM"
+base = "Fast"
+price_file = "261126 SAWEM_Fast buses_t-marginal_price-B_RSA.xlsx"
+links_file = "Links Combined/SAWEM_Fast links_parameters_combined.xlsx"
+
+[[scenarios]]
+id = "SAWEM_Mod"
+links_units = "base"              # this export is in MWh and rand, not GWh and R million
+label = "SAWEM Mod"
+role = "variant"
+group = "SAWEM"
+base = "Mod"
+price_file = "261125 SAWEM_Mod buses_t-marginal_price-B_RSA.xlsx"
+links_file = "Links Combined/SAWEM_Mod links_parameters_combined.xlsx"
+
+[[scenarios]]
+id = "SAWEM_Slow"
+links_units = "base"              # this export is in MWh and rand, not GWh and R million
+label = "SAWEM Slow"
+role = "variant"
+group = "SAWEM"
+base = "Slow"
+price_file = "/mnt/project-files/3 Working/SAWEM Slow rerun 261127/261127 SAWEM_Slow buses_t-marginal_price-B_RSA.xlsx"
+links_file = "/mnt/project-files/3 Working/SAWEM Slow rerun 261127/SAWEM_Slow links_parameters_combined.xlsx"
+
+[[variant_groups]]
+id = "B"
+label = "Half battery"
+section_title = "Half-battery price comparison"
+description = "Same build as the core pathway with battery capacity halved."
+
+[[variant_groups]]
+id = "SAWEM"
+label = "SAWEM"
+section_title = "SAWEM price comparison"
+description = "No internal network limits or losses, to mimic the SAWEM energy market price."
+
+# Technology groups. Each link is matched against "name plant_name" with these
+# regular expressions, first match wins. kind: generation, storage, dsm, unserved.
+[[technologies]]
+name = "Unserved energy"
+kind = "unserved"
+match = ["CUE"]
+[[technologies]]
+name = "DSM"
+kind = "dsm"
+match = ["DSM"]
+[[technologies]]
+name = "Coal"
+match = ["Coal"]
+[[technologies]]
+name = "Nuclear"
+match = ["Nuclear-B_", "Nuclear-B2_Nuclear"]
+[[technologies]]
+name = "RMIPPP"
+match = ["RMIPPP", "RMI"]
+[[technologies]]
+name = "Gas"
+match = ["LNG", "CCGT", "OCGT", "Gas"]
+[[technologies]]
+name = "Diesel peakers"
+match = ["Diesel"]
+[[technologies]]
+name = "Hydro"
+match = ["Hydro"]
+[[technologies]]
+name = "CSP"
+match = ["CSP"]
+[[technologies]]
+name = "Wind"
+match = ["Wind"]
+[[technologies]]
+name = "Rooftop PV"
+match = ["BTM[-_]PV"]
+[[technologies]]
+name = "Rooftop BESS"
+kind = "storage"
+match = ["BTM[-_]BESS"]
+[[technologies]]
+name = "Utility BESS"
+kind = "storage"
+match = ["BESS", "_BES\\d"]
+[[technologies]]
+name = "Utility PV"
+match = ["PV"]
+[[technologies]]
+name = "Pumped storage"
+kind = "storage"
+match = ["PHS"]
+
+# Links to leave out of every chart and table (modelling artefacts). No note is shown.
+[exclude]
+plant_names = ["N_Diesel"]
+
+# Reserves analysis. Peak demand in MW by year, and the share of installed
+# capacity counted as firm at system peak. Capacity credits are assumptions:
+# confirm them for each study.
+[reserves]
+default_capacity_credit = 1.0
+peak_demand_source = "APV demand forecast, sum of area peaks (260730 RSA Peak Demand.xlsx)"
+[reserves.capacity_credit]
+"Wind" = 0.15
+"Utility PV" = 0.0
+"Rooftop PV" = 0.0
+"CSP" = 0.5
+"Utility BESS" = 0.5
+"Rooftop BESS" = 0.0
+"Pumped storage" = 1.0
+"Coal" = 0.75
+"Hydro" = 0.9
+[reserves.peak_demand_mw]
+"2026" = 30578
+"2027" = 30707
+"2028" = 30833
+"2029" = 30963
+"2030" = 31096
+"2031" = 31224
+"2032" = 31117
+"2033" = 31014
+"2034" = 30913
+"2035" = 30802
+"2036" = 30691
+"2037" = 30560
+"2038" = 30441
+"2039" = 30329
+"2040" = 30219
+"2041" = 30095
+"2042" = 29979
+"2043" = 29877
+"2044" = 29776
+"2045" = 29678
+"2046" = 29584
+"2047" = 29679
+"2048" = 29779
+"2049" = 29883
+"2050" = 29983

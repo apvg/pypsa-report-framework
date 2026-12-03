@@ -1,0 +1,387 @@
+# Slide catalogue: every section and slide the framework knows how to make.
+# The agent turns this into the checkbox list (structure.md) at the start of a report.
+#
+# section keys
+#   id        short id, used in structure.md and commentary.toml
+#   title     divider slide title            tag: text in the top-left of each slide
+#   repeat    "core" = once per core scenario, "group" = once per variant group
+#   module    only offered when the module is listed in study.toml [study] modules
+#   divider   false = no divider slide
+# slide keys
+#   id, title, archetype (see style/style.toml), ref (slide number in the v20 reference deck)
+#   builder   "built-in" = made by the library from the standard files
+#             "guided"   = the agent builds it with the archetype functions, following "how"
+#   needs     data needed: prices, links, costs, reserves_config, hourly_dispatch, tariff_inputs
+#   default   false = unticked in the checkbox list
+# Placeholders in titles: {scenario}, {group}, {year}, {n}.
+# To add a section or slide, see docs/EXTENDING.md.
+
+[[sections]]
+id = "front"
+title = "Front matter"
+tag = "{short_title}"
+divider = false
+  [[sections.slides]]
+  id = "contents"
+  title = "Contents"
+  archetype = "contents"
+  ref = 3
+  builder = "built-in"
+  needs = []
+  [[sections.slides]]
+  id = "exec_summary"
+  title = "Executive summary"
+  tag = "Executive summary"
+  archetype = "text_full"
+  ref = 4
+  builder = "built-in"
+  needs = ["prices", "links"]
+  how = "Five to seven bullets, each a bold lead sentence followed by the numbers. Written last, from the finished slides."
+  [[sections.slides]]
+  id = "key_numbers"
+  title = "Key numbers for the core pathways"
+  tag = "Executive summary"
+  archetype = "table_message"
+  ref = 5
+  builder = "built-in"
+  needs = ["prices", "links"]
+
+[[sections]]
+id = "scenarios"
+title = "Scenarios, method and data notes"
+tag = "Scenarios and method"
+  [[sections.slides]]
+  id = "overview"
+  title = "Scenarios"
+  archetype = "table_text"
+  ref = 7
+  builder = "built-in"
+  needs = []
+  [[sections.slides]]
+  id = "data_notes"
+  title = "Data notes that affect how the results are read"
+  archetype = "table_message"
+  ref = 8
+  builder = "guided"
+  default = false
+  needs = []
+  how = "Table of topic, what the data shows, how it is treated. Only notes a reader needs. Never mention when a run was made, rerun or corrected."
+
+[[sections]]
+id = "compare"
+title = "Core pathways compared"
+tag = "Market model results"
+  [[sections.slides]]
+  id = "capacity"
+  title = "Installed capacity by technology"
+  archetype = "chart_text"
+  ref = 10
+  builder = "built-in"
+  needs = ["links"]
+  [[sections.slides]]
+  id = "energy"
+  title = "Energy mix"
+  archetype = "chart_text"
+  ref = 11
+  builder = "built-in"
+  needs = ["links"]
+  [[sections.slides]]
+  id = "dispatch"
+  title = "Average-day dispatch in {year}"
+  archetype = "three_charts_legend"
+  ref = 12
+  builder = "guided"
+  default = false
+  needs = ["hourly_dispatch"]
+  how = "One stacked column chart per core scenario, hours 0 to 23, MW, same y axis, technology stacking order from the style file, storage charging as negative values, shared legend strip."
+  [[sections.slides]]
+  id = "avg_price"
+  title = "Average price by year"
+  archetype = "chart_text"
+  ref = 13
+  builder = "built-in"
+  needs = ["prices"]
+  [[sections.slides]]
+  id = "capture"
+  title = "Utility PV and wind capture prices"
+  archetype = "three_charts_table_text"
+  ref = 14
+  builder = "built-in"
+  needs = ["prices", "links"]
+  [[sections.slides]]
+  id = "avg_day_price"
+  title = "Average-day price in the snapshot years"
+  archetype = "two_charts_table_text"
+  ref = 15
+  builder = "built-in"
+  needs = ["prices"]
+  [[sections.slides]]
+  id = "arbitrage"
+  title = "4-hour BESS arbitrage by year"
+  archetype = "chart_text"
+  ref = 16
+  builder = "built-in"
+  needs = ["prices"]
+
+[[sections]]
+id = "scenario"
+title = "{scenario} pathway"
+tag = "Results: {scenario}"
+repeat = "core"
+  [[sections.slides]]
+  id = "capacity"
+  title = "{scenario}: installed capacity"
+  archetype = "chart_table_text"
+  ref = 18
+  builder = "built-in"
+  needs = ["links"]
+  [[sections.slides]]
+  id = "energy"
+  title = "{scenario}: energy mix"
+  archetype = "chart_table_text"
+  ref = 19
+  builder = "built-in"
+  needs = ["links"]
+  [[sections.slides]]
+  id = "dispatch_years"
+  title = "{scenario}: average-day dispatch by year"
+  archetype = "three_charts_legend"
+  ref = 20
+  builder = "guided"
+  default = false
+  needs = ["hourly_dispatch"]
+  how = "Three stacked column charts (2030, 2040, 2050), hours 0 to 23, MW, same y axis, shared legend strip."
+  [[sections.slides]]
+  id = "prices"
+  title = "{scenario}: prices"
+  archetype = "two_charts_table"
+  ref = 22
+  builder = "built-in"
+  needs = ["prices", "links"]
+  [[sections.slides]]
+  id = "supply_stack"
+  title = "{scenario}: how the supply stack sets the price"
+  archetype = "two_charts_table"
+  ref = 23
+  builder = "guided"
+  default = false
+  needs = ["prices", "links", "hourly_dispatch"]
+  how = "Left: stacked column of available capacity by marginal-cost group for three years. Right: price duration curves for the same years with one callout per year saying which technology sets the price for what share of hours."
+
+[[sections]]
+id = "variant"
+title = "{group} price comparison"
+tag = "{group} comparison"
+repeat = "group"
+  [[sections.slides]]
+  id = "avg_price"
+  title = "{group}: average price"
+  archetype = "widechart_table_text"
+  ref = 39
+  builder = "built-in"
+  needs = ["prices"]
+  [[sections.slides]]
+  id = "arbitrage"
+  title = "{group}: 4-hour BESS arbitrage"
+  archetype = "widechart_table_text"
+  ref = 40
+  builder = "built-in"
+  needs = ["prices"]
+  [[sections.slides]]
+  id = "capture"
+  title = "{group}: utility PV and wind capture prices"
+  archetype = "two_charts_table"
+  ref = 41
+  builder = "built-in"
+  needs = ["prices", "links"]
+  [[sections.slides]]
+  id = "avg_day_price"
+  title = "{group}: average-day price in {year}"
+  archetype = "chart_table_text"
+  ref = 42
+  builder = "built-in"
+  needs = ["prices"]
+
+[[sections]]
+id = "analytics"
+title = "Price risk and revenue analytics"
+tag = "Price risk and revenue"
+  [[sections.slides]]
+  id = "price_range"
+  title = "Price range across all scenarios"
+  archetype = "widechart_table_text"
+  ref = 51
+  builder = "built-in"
+  needs = ["prices"]
+  [[sections.slides]]
+  id = "zero_cap_hours"
+  title = "Zero-price and cap-price hours by year"
+  archetype = "two_charts_text"
+  ref = 52
+  builder = "built-in"
+  needs = ["prices"]
+  [[sections.slides]]
+  id = "capture_by_tech"
+  title = "Capture prices by technology"
+  archetype = "widechart_table_text"
+  ref = 54
+  builder = "built-in"
+  needs = ["prices", "links"]
+  [[sections.slides]]
+  id = "battery_revenue"
+  title = "Battery arbitrage revenue per MW"
+  archetype = "widechart_table_text"
+  ref = 55
+  builder = "built-in"
+  needs = ["links"]
+  [[sections.slides]]
+  id = "cost_recovery"
+  title = "Cost recovery by technology"
+  archetype = "three_charts_table_text"
+  ref = 56
+  builder = "built-in"
+  needs = ["links", "costs"]
+  [[sections.slides]]
+  id = "curtailment"
+  title = "Curtailment of wind and solar"
+  archetype = "two_charts_table_text"
+  ref = 57
+  builder = "guided"
+  default = false
+  needs = ["hourly_dispatch"]
+  how = "Curtailment is available output minus dispatched output per hour. Left chart: curtailed share by year per core scenario. Right chart: TWh curtailed. Table at the table years."
+  [[sections.slides]]
+  id = "price_setting"
+  title = "Price-setting technology"
+  archetype = "chart_text"
+  ref = 59
+  builder = "guided"
+  default = false
+  needs = ["prices", "hourly_dispatch"]
+  how = "Share of hours in which each technology is marginal (hourly price within a tolerance of its marginal cost), stacked 100% column by year."
+  [[sections.slides]]
+  id = "thermal_flexing"
+  title = "Coal fleet flexing"
+  archetype = "widechart_table_text"
+  ref = 60
+  builder = "guided"
+  default = false
+  needs = ["hourly_dispatch"]
+  how = "Average, minimum and maximum hourly output of the inflexible fleet by year, and hours at minimum generation."
+
+[[sections]]
+id = "reserves"
+title = "Reserves analysis"
+tag = "Reserves"
+  [[sections.slides]]
+  id = "margin"
+  title = "Reserve margin by year"
+  archetype = "chart_text"
+  builder = "built-in"
+  needs = ["links", "reserves_config"]
+  [[sections.slides]]
+  id = "firm_capacity"
+  title = "Firm capacity against peak demand"
+  archetype = "three_charts_legend"
+  builder = "built-in"
+  needs = ["links", "reserves_config"]
+  [[sections.slides]]
+  id = "scarcity"
+  title = "Scarcity indicators"
+  archetype = "two_charts_text"
+  builder = "built-in"
+  needs = ["prices", "links"]
+  [[sections.slides]]
+  id = "operating_reserves"
+  title = "Operating reserve provision by technology"
+  archetype = "chart_table_text"
+  builder = "guided"
+  default = false
+  needs = ["hourly_reserves"]
+  how = "Needs an hourly export of reserve provision by link and reserve product from PyPSA. Stacked column of average provision by technology per year, table of requirement against provision, text on which technologies carry the reserve and the hours with a shortfall."
+
+[[sections]]
+id = "megaflex"
+title = "Eskom Megaflex tariff"
+tag = "Eskom Megaflex tariff"
+module = "megaflex"
+  [[sections.slides]]
+  id = "forecast"
+  title = "Megaflex tariff forecast (12 slides)"
+  archetype = "table_message"
+  ref = 62
+  builder = "guided"
+  default = false
+  needs = ["prices", "tariff_inputs"]
+  how = "South Africa only. Follow modules/megaflex/README.md: method table, Megaflex today, NERSA decisions, fixed charge rebalancing, time-of-use reviews, energy cost change, WEPS forecast by pathway, solar and wind offset."
+
+[[sections]]
+id = "all"
+title = "All-scenario price comparison and conclusions"
+tag = "All scenarios"
+  [[sections.slides]]
+  id = "price_tables"
+  title = "All-scenario price comparison"
+  archetype = "two_tables"
+  ref = 75
+  builder = "built-in"
+  needs = ["prices"]
+  [[sections.slides]]
+  id = "capture_tables"
+  title = "All-scenario capture price comparison"
+  archetype = "two_tables"
+  ref = 76
+  builder = "built-in"
+  needs = ["prices", "links"]
+  [[sections.slides]]
+  id = "conclusions"
+  title = "Conclusions"
+  tag = "Conclusions"
+  archetype = "text_full"
+  ref = 77
+  builder = "built-in"
+  needs = []
+  how = "Five to seven bullets with a bold lead: price level, price shape, solar and wind revenue, storage, risks."
+  [[sections.slides]]
+  id = "open_points"
+  title = "Open points and items to confirm"
+  tag = "Conclusions"
+  archetype = "table_message"
+  ref = 78
+  builder = "built-in"
+  default = false
+  needs = []
+
+[[sections]]
+id = "appendix"
+title = "Appendix"
+tag = "Appendix"
+appendix = true
+  [[sections.slides]]
+  id = "avg_price"
+  title = "Average price by year ({unit})"
+  archetype = "table_full"
+  ref = 80
+  builder = "built-in"
+  needs = ["prices"]
+  [[sections.slides]]
+  id = "pv_capture"
+  title = "Utility PV capture price by year ({unit})"
+  archetype = "table_full"
+  ref = 81
+  builder = "built-in"
+  needs = ["prices", "links"]
+  [[sections.slides]]
+  id = "wind_capture"
+  title = "Wind capture price by year ({unit})"
+  archetype = "table_full"
+  ref = 82
+  builder = "built-in"
+  needs = ["prices", "links"]
+  [[sections.slides]]
+  id = "arbitrage"
+  title = "4-hour BESS arbitrage by year ({unit})"
+  archetype = "table_full"
+  ref = 83
+  builder = "built-in"
+  needs = ["prices"]

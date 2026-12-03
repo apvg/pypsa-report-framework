@@ -1,0 +1,176 @@
+# House style for APV PyPSA market study decks.
+# Extracted from "261130 RSA Market Study v20 DRAFT.pptx". All positions are in EMU
+# (914400 EMU = 1 inch, 360000 EMU = 1 cm). Slide is A4 landscape.
+# Change values here, never in the slide code.
+
+[slide]
+width = 9906000
+height = 6858000
+template = "template/apv_template.pptx"
+
+[fonts]
+# Body and title fonts come from the template theme. Sizes in points.
+section_tag = { name = "Roboto Condensed", size = 14 }
+message = 13          # bold green message line under the title
+heading = 12          # bold green heading above a bullet list
+bullet = 11
+bullet_small = 9.5    # text under a table or beside a small chart
+exec_summary = 12
+table = 8.5
+table_dense = 8       # appendix tables with 20+ rows
+table_large = 12      # contents page
+chart = 9
+chart_title = 10
+note = 8
+legend = 9
+
+[colours]
+brand_green = "2E5651"   # message lines, table header fill, headings
+brand_teal = "5EAAA8"
+brand_red = "F05945"
+text_grey = "595959"     # chart text, legends
+note_grey = "7F7F7F"
+gridline = "E7E6E6"
+axis_line = "BFBFBF"
+table_band = "F2F2F2"
+table_header_text = "FFFFFF"
+draft_flag_fill = "FFE8B3"
+draft_flag_text = "7A4B00"
+
+# Technology colours. Storage is deliberately conspicuous (pink and orange).
+# The order of this table is the stacking order in charts (bottom first).
+[technology_colours]
+"Coal" = "4D4D4D"
+"Nuclear" = "8E6BBF"
+"Gas" = "C98B5E"
+"RMIPPP" = "B5A27F"
+"Diesel peakers" = "A23B3B"
+"Hydro" = "3B7DD8"
+"CSP" = "A67C00"
+"Wind" = "5EAAA8"
+"Utility PV" = "F2C14E"
+"Rooftop PV" = "F7DE8E"
+"Pumped storage" = "FF7F1F"
+"Utility BESS" = "D6337F"
+"Rooftop BESS" = "F4A3C7"
+"DSM" = "BFBFBF"
+"Unserved energy" = "F05945"
+
+# Default colours for scenarios by price level, and for snapshot years.
+[scenario_colours]
+low = "5EAAA8"
+mid = "2E5651"
+high = "F05945"
+extra = ["3B7DD8", "8E6BBF", "A67C00"]
+
+[series_colours]
+years = ["F2C14E", "5EAAA8", "2E5651", "F05945"]
+average_price = "2E5651"
+pv_capture = "F2C14E"
+wind_capture = "5EAAA8"
+bess_arbitrage = "D6337F"
+unit_cost = "BFBFBF"
+neutral_dark = "7F7F7F"
+neutral_light = "BFBFBF"
+
+[chart]
+gap_width_stacked = 35
+gap_width_clustered = 80
+line_width = 2.25
+line_width_dashed = 1.5
+number_format = "#,##0"
+
+# Fixed slide furniture: [x, y, w, h]
+[chrome]
+title = [281233, 520788, 8833754, 506740]
+section_tag = [283464, 128016, 8138160, 411480]
+message = [283464, 1097280, 9326880, 365760]
+note = [283464, 6053328, 9326880, 256032]
+draft_flag = [5989320, 182880, 2743200, 292608]
+content_top = 1536192        # first chart row starts here when a message line is used
+content_bottom = 5990000     # nothing except the note goes below this
+left_margin = 274320
+right_edge = 9692640
+
+[table]
+margin_x = 45720
+margin_y = 18288
+
+# Slide archetypes. Each is a named arrangement of boxes: [x, y, w, h].
+# "ref" is the v20 slide the arrangement was measured from.
+[archetypes.chart_text]              # ref 10, 13, 16
+chart = [274320, 1536192, 6309360, 4410717]
+text = [6675120, 1621013, 2926080, 4241074]
+
+[archetypes.chart_table_text]        # ref 18, 25, 32
+chart = [274320, 1536192, 6309360, 4410717]
+table = [6675120, 1663424, 2971800, 2799090]
+text = [6675120, 4716997, 2971800, 1272322]
+
+[archetypes.widechart_table_text]    # ref 39, 46, 55 (wider table, 9 columns)
+chart = [274320, 1536192, 5394960, 4410717]
+table = [5806440, 1663424, 3840480, 2799090]
+text = [5806440, 4547354, 3840480, 1484376]
+
+[archetypes.three_charts_legend]     # ref 12, 20 (shared legend strip under the charts)
+chart1 = [182880, 1536192, 3154680, 3689733]
+chart2 = [3355848, 1536192, 3154680, 3689733]
+chart3 = [6528816, 1536192, 3154680, 3689733]
+legend = [411480, 5276819, 9144000, 203571]
+legend_pitch = 1143000
+note = [283464, 5760720, 9326880, 256032]
+
+[archetypes.three_charts_table_text] # ref 14, 56
+chart1 = [228600, 1536192, 3108960, 2799109]
+chart2 = [3383280, 1536192, 3108960, 2799109]
+chart3 = [6537960, 1536192, 3108960, 2799109]
+table = [320040, 4420122, 9235440, 848212]
+text = [365760, 5310748, 9144000, 763393]
+
+[archetypes.two_charts_table]        # ref 22, 29, 36, 41
+chart1 = [274320, 1536192, 4663440, 2714287]
+chart2 = [5029200, 1536192, 4663440, 2714287]
+table = [320040, 4335301, 9235440, 1611603]
+
+[archetypes.two_charts_table_text]   # ref 15, 53, 57
+chart1 = [274320, 1536192, 4617720, 2799109]
+chart2 = [5029200, 1536192, 4617720, 2799109]
+table = [320040, 4420122, 9235440, 933035]
+text = [365760, 5395569, 9144000, 678571]
+
+[archetypes.two_charts_text]         # ref 52, 58
+chart1 = [274320, 1536192, 4617720, 2968752]
+chart2 = [5029200, 1536192, 4617720, 2968752]
+text = [365760, 4632176, 9144000, 1357143]
+
+[archetypes.four_charts_table_text]  # ref 45
+chart1 = [274320, 1536192, 3154680, 2162947]
+chart2 = [3474720, 1536192, 3154680, 2162947]
+chart3 = [274320, 3741550, 3154680, 2162947]
+chart4 = [3474720, 3741550, 3154680, 2162947]
+table = [6766560, 1621013, 2880360, 3138382]
+text = [6766560, 4801819, 2880360, 1229911]
+
+[archetypes.two_tables]              # ref 75, 76
+heading1 = [320040, 1188720, 4572000, 274320]
+table1 = [320040, 1463040, 9235440, 2103110]
+heading2 = [320040, 3611880, 4572000, 274320]
+table2 = [320040, 3886200, 9235440, 2103110]
+
+[archetypes.table_full]              # ref 80 (appendix, no message line)
+table = [320040, 1188720, 9235440, 4800588]
+
+[archetypes.table_message]           # ref 5, 8, 62
+table = [320040, 1508760, 9235440, 4389120]
+
+[archetypes.table_text]              # ref 7
+table = [320040, 1621013, 9235440, 2205356]
+text = [365760, 3996015, 9144000, 1950894]
+
+[archetypes.text_full]               # ref 4, 77 (executive summary, conclusions)
+text = [365760, 1234440, 9144000, 4754880]
+
+[archetypes.contents]                # ref 3
+table = [548640, 1371600, 8595360, 3566160]
+row_height = 356616
+col_widths = [548640, 5760720, 2286000]

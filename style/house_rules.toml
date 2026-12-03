@@ -1,0 +1,24 @@
+# Wording rules that the QA step checks automatically. The full rules are in docs/HOUSE_RULES.md.
+
+[limits]
+title_chars = 60        # longer titles wrap; use a short title plus the message line
+message_chars = 125
+
+[[banned]]
+pattern = "\\bdearest\\b|\\bdearer\\b"
+why = "say 'most expensive' or 'more expensive'"
+[[banned]]
+pattern = "\\bre-?run\\b|\\bre-?ran\\b|\\brecomputed\\b|\\bcorrected run\\b"
+why = "no notes about when a scenario was run, rerun or corrected"
+[[banned]]
+pattern = "\\$\\s?/\\s?MWh|\\bUSD\\b"
+why = "check the currency: use the price unit set in study.toml"
+[[banned]]
+pattern = "—|→"
+why = "no em-dashes or arrows in slide text"
+[[banned]]
+pattern = "% of (the )?average price"
+why = "show capture prices in currency per MWh, not as a share of the average price"
+[[banned]]
+pattern = "\\bN_Diesel\\b"
+why = "excluded modelling artefacts must not appear"

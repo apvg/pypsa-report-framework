@@ -1,0 +1,124 @@
+# Study configuration. One file per report, kept in the report output folder.
+# Copy this file to the report output folder as study.toml and fill it in.
+
+[study]
+title = "COUNTRY Electricity Market Study"
+short_title = "COUNTRY Market Study"
+file_stem = "COUNTRY Market Study"          # output: YYMMDD <file_stem> vN DRAFT.pptx
+date_label = "Month YYYY"
+input_folder = "ASK THE USER"
+output_folder = "ASK THE USER"
+currency_symbol = "R"
+price_unit = "R/MWh"                    # the PyPSA files label rand values as $/MWh
+first_year = 2026
+last_year = 2050
+table_years = [2026, 2028, 2030, 2035, 2040, 2045, 2050]
+snapshot_years = [2035, 2040]           # years for average-day and duration views
+price_cap_threshold = 5900              # hours at or above this count as cap-price hours
+low_price_threshold = 50                # hours below this count as low-price hours
+milestone_years = [2030, 2040, 2050]    # years for grouped bars and headline numbers
+main_scenario = "Mod"                   # scenario used for single-scenario analytics
+modules = []                            # optional modules; megaflex applies to South Africa only
+
+# Scenarios in the order they must appear everywhere (lowest price first).
+# role = "core": full analysis. role = "variant": price comparison against its base.
+# Run "python -m pypsa_report scan study.toml" to list the files in the input folder.
+[[scenarios]]
+id = "Base"
+label = "Base"
+role = "core"
+price_file = "Base buses_t-marginal_price.xlsx"
+links_file = "Base_links_parameters_combined.xlsx"
+# links_units = "base"   # add if the validator says the workbook is in MWh and currency units
+
+# [[scenarios]]
+# id = "Base_B"
+# label = "Base-B"
+# role = "variant"
+# group = "B"
+# base = "Base"
+# price_file = "..."
+# links_file = "..."          # optional for variants; needed for capture prices
+
+# [[variant_groups]]
+# id = "B"
+# label = "Half battery"
+# section_title = "Half-battery price comparison"
+# description = "Same build as the core pathway with battery capacity halved."
+
+# Technology groups. Each link is matched against "name plant_name" with these
+# regular expressions, first match wins. kind: generation, storage, dsm, unserved.
+[[technologies]]
+name = "Unserved energy"
+kind = "unserved"
+match = ["CUE"]
+[[technologies]]
+name = "DSM"
+kind = "dsm"
+match = ["DSM"]
+[[technologies]]
+name = "Coal"
+match = ["Coal"]
+[[technologies]]
+name = "Nuclear"
+match = ["Nuclear-B_", "Nuclear-B2_Nuclear"]
+[[technologies]]
+name = "RMIPPP"
+match = ["RMIPPP", "RMI"]
+[[technologies]]
+name = "Gas"
+match = ["LNG", "CCGT", "OCGT", "Gas"]
+[[technologies]]
+name = "Diesel peakers"
+match = ["Diesel"]
+[[technologies]]
+name = "Hydro"
+match = ["Hydro"]
+[[technologies]]
+name = "CSP"
+match = ["CSP"]
+[[technologies]]
+name = "Wind"
+match = ["Wind"]
+[[technologies]]
+name = "Rooftop PV"
+match = ["BTM[-_]PV"]
+[[technologies]]
+name = "Rooftop BESS"
+kind = "storage"
+match = ["BTM[-_]BESS"]
+[[technologies]]
+name = "Utility BESS"
+kind = "storage"
+match = ["BESS", "_BES\\d"]
+[[technologies]]
+name = "Utility PV"
+match = ["PV"]
+[[technologies]]
+name = "Pumped storage"
+kind = "storage"
+match = ["PHS"]
+
+# Links to leave out of every chart and table (modelling artefacts). No note is shown.
+[exclude]
+plant_names = ["N_Diesel"]
+
+# Reserves analysis. Peak demand in MW by year, and the share of installed
+# capacity counted as firm at system peak. Capacity credits are assumptions:
+# confirm them for each study.
+[reserves]
+default_capacity_credit = 1.0
+peak_demand_source = "APV demand forecast, sum of area peaks (260730 RSA Peak Demand.xlsx)"
+[reserves.capacity_credit]
+"Wind" = 0.15
+"Utility PV" = 0.0
+"Rooftop PV" = 0.0
+"CSP" = 0.5
+"Utility BESS" = 0.5
+"Rooftop BESS" = 0.0
+"Pumped storage" = 1.0
+"Coal" = 0.75
+"Hydro" = 0.9
+# target_margin = 0.15     # optional line on the reserve margin chart
+[reserves.peak_demand_mw]
+# "2026" = 30000
