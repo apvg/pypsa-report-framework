@@ -127,7 +127,7 @@ def build(study, selection=None, log=print):
         selection = read_selection(sfile)
     deck = Deck(study, style)
     ctx = Context(study, R, style, deck)
-    todo, contents_slide = [], None
+    todo, contents_slide, skipped = [], None, []
     for sec in sections:
         chosen = [s for s in sec["slides"] if s["key"] in selection]
         if not chosen:
@@ -142,16 +142,21 @@ def build(study, selection=None, log=print):
                 todo.append(s)
         if not runnable:
             continue
-        if sec["divider"]:
-            deck.section(sec["title"], appendix=sec["appendix"])
+        div = deck.section(sec["title"], appendix=sec["appendix"]) if sec["divider"] else None
+        made_any = False
         for s, fn in runnable:
             before = len(deck.built)
             made = fn(ctx, s)
             if made is False:
                 del deck.built[before:]
                 log(f"skipped {s['key']}: data not available")
-            elif s["spec"]["id"] == "contents":
-                contents_slide = deck.built[-1][0]
+                skipped.append(s["key"])
+            else:
+                made_any = True
+                if s["spec"]["id"] == "contents":
+                    contents_slide = deck.built[-1][0]
+        if not made_any and div is not None:
+            deck.remove(div)                # no empty section divider
     if contents_slide is not None:
         slides_core.fill_contents(ctx, contents_slide)
     v, stem = next_version(study)
@@ -176,4 +181,4 @@ def build(study, selection=None, log=print):
         wb.save(study.output_folder / f"{stem} data.xlsx")
     (study.output_folder / "commentary_auto.toml").write_text(_toml_dump(ctx.auto), encoding="utf-8")
     return {"deck": out, "version": v, "warnings": warn, "guided_todo": todo,
-            "slides": len(deck.built) + 2}
+            "slides": len(deck.prs.slides), "skipped": skipped}

@@ -21,6 +21,37 @@ def validate(study, results=None):
             err.append(f"{sc['id']}: a core scenario needs both a price_file and a links_file")
         if sc.get("role") == "variant" and sc.get("base") not in [s["id"] for s in study.core]:
             err.append(f"{sc['id']}: base '{sc.get('base')}' is not a core scenario")
+    ids = [s["id"] for s in study.scenarios]
+    if not study.core:
+        err.append('no scenario has role = "core". At least one is needed.')
+    if len(set(ids)) != len(ids):
+        err.append("scenario ids must be unique")
+    m = study.raw["study"].get("main_scenario")
+    if m and m not in [s["id"] for s in study.core]:
+        err.append(f"main_scenario '{m}' is not a core scenario. Core scenarios: {', '.join(s['id'] for s in study.core)}")
+    gids = [g["id"] for g in study.groups]
+    for sc in study.scenarios:
+        if sc.get("role") == "variant" and sc.get("group") not in gids:
+            err.append(f"{sc['id']}: group '{sc.get('group')}' has no [[variant_groups]] entry")
+        if sc.get("role") not in ("core", "variant"):
+            err.append(f"{sc['id']}: role must be \"core\" or \"variant\"")
+    from .config import ROOT
+    for name in study.modules:
+        if not (ROOT / "modules" / name).is_dir():
+            err.append(f"module '{name}' not found in modules/")
+    if not study.input_folder.is_dir():
+        err.append(f"input_folder not found: {study.input_folder}")
+    for key in ("table_years", "snapshot_years", "milestone_years"):
+        out = [y for y in study.raw["study"].get(key, []) if y not in study.years]
+        if out:
+            warn.append(f"{key}: {', '.join(map(str, out))} outside {study.years[0]} to {study.years[-1]}, left out")
+    h = study.raw.get("hourly")
+    if h:
+        from pathlib import Path
+        if not Path(h.get("folder", "")).is_dir():
+            warn.append(f"[hourly] folder not found: {h.get('folder')}. Slides that need the hourly export will be skipped.")
+        elif not (study.output_folder / "hourly_summary.json").exists():
+            warn.append('hourly export not read yet. Run "python -m pypsa_report hourly <study.toml>" before building.')
     if err:
         return err, warn, None
     R = results or Results(study)

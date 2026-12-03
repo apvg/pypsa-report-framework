@@ -62,6 +62,8 @@ def main(argv=None):
         print(f"built {res['deck']} ({res['slides']} slides)")
         for w in res["warnings"]:
             print("WARNING", w)
+        for k in res["skipped"]:
+            print("SKIPPED", k, "- its data is not available")
         for s in res["guided_todo"]:
             print("GUIDED ", s["key"], "-", s["title"], "| needs:", ", ".join(s["spec"].get("needs", [])))
         issues = check(res["deck"], study)

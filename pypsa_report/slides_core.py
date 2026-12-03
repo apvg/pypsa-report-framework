@@ -29,8 +29,7 @@ def joinv(vals):
 
 
 def milestone_years(st):
-    return st.raw["study"].get("milestone_years") or [y for y in (2030, 2040, 2050) if y in st.years] \
-        or [st.years[0], st.years[-1]]
+    return st.milestone_years
 
 
 def techs_present(ctx, sids, metric):
@@ -200,8 +199,9 @@ def scenarios_overview(ctx, s):
     for g in st.groups:
         rows.append([g["label"], ", ".join(v["label"] for v in st.variants(g["id"])),
                      g.get("description", ""), "Price comparison"])
-    t = ctx.text(s["key"], message=f"{len(st.scenarios)} scenarios: {len(st.core)} core pathways"
-                 + (f" and {len(st.groups)} sets of variants" if st.groups else ""),
+    t = ctx.text(s["key"], message=(f"{len(st.scenarios)} scenarios: {len(st.core)} core pathway{'s' if len(st.core) > 1 else ''}"
+                          + (f" and {len(st.groups)} set{'s' if len(st.groups) > 1 else ''} of variants" if st.groups else "")) if len(st.scenarios) > 1
+                 else f"One scenario: {st.core[0]['label']}",
                  heading="Definitions",
                  bullets=[f"Model: PyPSA, hourly resolution, {st.years[0]} to {st.years[-1]}.",
                           f"Prices are the hourly marginal price in {st.price_unit}.",
@@ -210,7 +210,8 @@ def scenarios_overview(ctx, s):
                           "4-hour BESS arbitrage is the mean of the 4 most expensive hours minus the mean of the 4 cheapest hours of each day, averaged over the year."])
     sl = new(ctx, s, t)
     box = ctx.deck.box("table_text", "table")
-    ctx.deck.table(sl, box, rows, widths=[1.3, 1.8, 4.2, 2.4], size=10, aligns=["l"] * 4)
+    ctx.deck.table(sl, box, rows, widths=[1.3, 1.8, 4.2, 2.4], size=10, aligns=["l"] * 4,
+                   row_height=min(box[3] // len(rows), 420000))
     ctx.deck.bullets(sl, ctx.deck.box("table_text", "text"), t["bullets"], heading=t.get("heading"))
 
 

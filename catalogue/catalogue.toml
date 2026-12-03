@@ -70,6 +70,7 @@ tag = "Scenarios and method"
 [[sections]]
 id = "compare"
 title = "Core pathways compared"
+title_single = "Results overview"      # used when the study has one core scenario
 tag = "Market model results"
   [[sections.slides]]
   id = "capacity"

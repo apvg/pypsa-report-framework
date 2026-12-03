@@ -105,6 +105,17 @@ class Deck:
             self.sections.append((len(self.sections) + 1, title, s))
         return s
 
+    def remove(self, slide):
+        """Take a slide (for example an empty section divider) out of the deck."""
+        self.built = [b for b in self.built if b[0] is not slide]
+        self.sections = [(i + 1, t, s) for i, (_, t, s) in enumerate(x for x in self.sections if x[2] is not slide)]
+        lst = self.prs.slides._sldIdLst
+        for sl, sid in zip(self.prs.slides, list(lst)):
+            if sl is slide or sl._element is slide._element:
+                self.prs.part.drop_rel(sid.rId)
+                lst.remove(sid)
+                break
+
     def finalize(self, path, include_about=True):
         """Order the slides, drop the prototypes, fill the contents page and save."""
         lst = self.prs.slides._sldIdLst

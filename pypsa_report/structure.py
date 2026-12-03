@@ -20,6 +20,8 @@ def expand(study, catalogue):
         for iid, ctx in insts:
             f = dict(ctx, short_title=study.short_title, unit=study.price_unit, n=len(study.scenarios))
             title = sec["title"].format(**dict(f, year=""))
+            if len(study.core) == 1 and sec.get("title_single"):
+                title = sec["title_single"]
             if rep == "group":
                 g = next(g for g in study.groups if g["id"] == iid)
                 title = g.get("section_title", title)
@@ -47,8 +49,14 @@ def to_markdown(study, sections):
          "removes all its slides. Slides marked *guided* are built by the AI agent from data",
          "the standard files do not hold, so they need the extra input named beside them.", ""]
     n = 0
+    has_hourly = bool(study.raw.get("hourly", {}).get("folder"))
+
+    def default(sp):
+        if "hourly_dispatch" in sp.get("needs", []) and not has_hourly:
+            return False
+        return sp.get("default", True)
     for sec in sections:
-        on = any(s["spec"].get("default", True) for s in sec["slides"])
+        on = any(default(s["spec"]) for s in sec["slides"])
         if sec["divider"] and not sec["appendix"]:
             n += 1
         num = f"{n}. " if sec["divider"] and not sec["appendix"] else ""
@@ -59,7 +67,9 @@ def to_markdown(study, sections):
             if sp["builder"] == "guided":
                 needs = ", ".join(x.replace("_", " ") for x in sp.get("needs", []))
                 extra = f" *(guided, needs: {needs})*"
-            L.append(f"- [{'x' if sp.get('default', True) else ' '}] {s['title']} `{s['key']}`{extra}")
+            elif "hourly_dispatch" in sp.get("needs", []) and not has_hourly:
+                extra = " *(needs the hourly export: set [hourly] in study.toml)*"
+            L.append(f"- [{'x' if default(sp) else ' '}] {s['title']} `{s['key']}`{extra}")
         L.append("")
     return "\n".join(L)
 

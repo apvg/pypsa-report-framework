@@ -62,7 +62,8 @@ Run `python -m pypsa_report build <study.toml>`. It writes, in the output folder
 - `YYMMDD <name> vN DRAFT.pptx`: the deck. Every build is a new version. Never overwrite.
 - `YYMMDD <name> vN data.xlsx`: the numbers behind every chart and table.
 - `commentary_auto.toml`: the text the build drafted for each slide.
-It then prints validation warnings, guided slides still to build, and QA issues.
+It then prints validation warnings, slides skipped for lack of data (SKIPPED), guided slides
+still to build (GUIDED) and QA issues. Tell the user about every skipped slide and why.
 
 ### Step 6. Write the commentary
 The build drafts factual text from the numbers. Your job is the interpretation.

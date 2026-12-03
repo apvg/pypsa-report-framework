@@ -5,6 +5,7 @@ from .slides_core import (new, labels, joinv, milestone_years, lines, cap, serie
 from . import metrics as M
 
 f0 = lambda v: "-" if v is None else f"{v:,.0f}"
+low = lambda t: t if any(w.isupper() and len(w) > 1 for w in t.split()) else t.lower()   # keeps PV, BESS, CSP
 
 
 # ------------------------------------------------------------------ analytics
@@ -13,6 +14,8 @@ def price_range(ctx, s):
     st = ctx.study
     A = "widechart_table_text"
     allp = [sc for sc in st.scenarios if sc["id"] in ctx.R.prices]
+    if len(allp) < 2:
+        return False                        # a range needs at least two scenarios
     col = ctx.style["series_colours"]
     hi = [max(ctx.metric("avg", sc["id"]).get(y) for sc in allp) for y in st.years]
     lo = [min(ctx.metric("avg", sc["id"]).get(y) for sc in allp) for y in st.years]
@@ -74,8 +77,8 @@ def capture_by_tech(ctx, s):
              and max(en[t].get(y, 0) for y in st.years) > 1.0]
     cols = ctx.style["technology_colours"]
     best = sorted([t for t in techs if capt[t].get(y1)], key=lambda t: capt[t][y1])
-    t = ctx.text(s["key"], message=f"{m['label']}: in {y1} capture prices range from {ctx.money(capt[best[0]][y1])} for {best[0].lower()} "
-                 f"to {ctx.money(capt[best[-1]][y1])} per MWh for {best[-1].lower()}",
+    t = ctx.text(s["key"], message=f"{m['label']}: in {y1} capture prices range from {ctx.money(capt[best[0]][y1])} for {low(best[0])} "
+                 f"to {ctx.money(capt[best[-1]][y1])} per MWh for {low(best[-1])}",
                  bullets=[f"{x}: {ctx.money(capt[x].get(y1))} per MWh in {y1}, against an average price of {ctx.money(ctx.metric('avg', m['id']).get(y1))}." for x in (best[0], best[-1])],
                  note="Capture price is the revenue of the technology divided by its energy. Storage is shown at its discharge revenue.")
     sl = new(ctx, s, t)
@@ -110,8 +113,8 @@ def battery_revenue(ctx, s):
     data = {c["id"]: net(c["id"]) for c in core}
     y1 = st.years[-1]
     v = lambda c, y: f0(data[c["id"]][st.years.index(y)])
-    t = ctx.text(s["key"], message=f"{tech} earns a net arbitrage margin of {_three(ctx, v, y1)} thousand per MW in {y1} in {labels(core)}",
-                 bullets=[f"{y}: {_three(ctx, v, y)} thousand per MW a year." for y in milestone_years(st)],
+    t = ctx.text(s["key"], message=f"{tech} earns a net arbitrage margin of {st.currency}{_three(ctx, v, y1)} thousand per MW in {y1} in {labels(core)}",
+                 bullets=[f"{y}: {st.currency}{_three(ctx, v, y)} thousand per MW a year." for y in milestone_years(st)],
                  note=f"Net margin is discharge revenue minus charging cost, divided by installed MW, in thousand {st.currency} per MW a year. Energy arbitrage only.")
     sl = new(ctx, s, t)
     lines(ctx, sl, ctx.deck.box(A, "chart"), core, lambda sc: data[sc["id"]],
