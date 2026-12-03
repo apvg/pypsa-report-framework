@@ -1,4 +1,5 @@
 """Build a report: structure.md + study.toml + data -> versioned deck, data workbook, QA report."""
+from pathlib import Path
 import datetime as dt
 import importlib.util
 import json
@@ -101,11 +102,18 @@ def _toml_dump(d):
 
 
 def build(study, selection=None, log=print):
-    from . import slides_core, slides_extra  # noqa: F401  registers the built-in builders
+    from . import slides_core, slides_extra, slides_hourly  # noqa: F401  registers the built-in builders
     style = load_style()
     err, warn, R = validate(study)
     if err:
         raise SystemExit("Data validation failed:\n  " + "\n  ".join(err))
+    root = Path(__file__).resolve().parent.parent
+    for name in study.modules:                      # optional modules bring their own builders
+        mfile = root / "modules" / name / "slides.py"
+        if mfile.exists():
+            spec = importlib.util.spec_from_file_location(f"module_{name}", mfile)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
     custom = study.output_folder / "custom_slides.py"
     if custom.exists():
         spec = importlib.util.spec_from_file_location("custom_slides", custom)

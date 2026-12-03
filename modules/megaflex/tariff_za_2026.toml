@@ -1,0 +1,153 @@
+# Megaflex tariff inputs, South Africa. Base year 2026/27.
+# Megaflex, non-local authority, supply above 132 kV, excluding VAT.
+# Check every figure against the current Eskom Schedule of Standard Prices before use.
+
+base_year = 2026
+base_label = "2026/27"
+inflation = 0.045
+review_years = [2030, 2035, 2040, 2045]   # time-of-use reviews
+hold_periods_after = 2040                 # reviews after this year keep the period definitions
+review_lookback_years = 3                 # model years before a review used to rank the hours
+energy_reference_year = 2027              # energy cost change is measured from this year
+energy_average_years = 5                  # length of the rolling average of the model price
+high_season_months = [6, 7, 8]
+
+# Energy rates in the base year, R/MWh. H = high demand season, L = low demand season,
+# P = peak, S = standard, O = off-peak.
+[rates]
+HP = 6232.3
+HS = 1558.1
+HO = 1038.7
+LP = 2586.5
+LS = 1454.3
+LO = 1038.7
+
+[rates_previous_year]
+label = "2025/26"
+HP = 5771.3
+HS = 1442.8
+HO = 961.9
+LP = 2395.2
+LS = 1346.7
+LO = 961.9
+
+[hours]               # hours a year in each period
+HP = 330
+HS = 843
+HO = 1035
+LP = 975
+LS = 2496
+LO = 3081
+
+# Time-of-use periods today: one letter per hour, 00:00 to 23:00.
+[periods]
+H_wd  = "OOOOOOPPSSSSSSSSSPPPSSOO"
+L_wd  = "OOOOOOSPPSSSSSSSSSPPPSOO"
+H_sat = "OOOOOOOSSSSSOOOOOOSSOOOO"
+L_sat = "OOOOOOOSSSSSOOOOOOSSOOOO"
+H_sun = "OOOOOOOOOOOOOOOOOOSSOOOO"
+L_sun = "OOOOOOOOOOOOOOOOOOSSOOOO"
+
+[period_overrides]    # hand corrections to the periods derived at a review
+"2030.H_wd" = "OOOOSSSSSSSSOOOOSPPPPPSS"
+
+# Regulator decisions after the base year: nominal increase on all charges, by year.
+[approved_increases]
+2027 = 0.0883
+
+[other_charges]
+legacy_charge = 208.9                 # R/MWh, base year
+legacy_charge_previous = 192.1
+capacity_charge = 10.65               # R/kVA/month, base year
+capacity_charge_previous = 7.02
+capacity_share_of_proposal = 0.30     # share of the Eskom proposal in the base year
+average_increase_previous = "12.74%"
+average_increase_base = "8.76%"
+
+[rebalancing]
+year = 2028                           # capacity charge goes to 100% of the proposal
+energy_cut = 0.056                    # real cut in energy rates in that year
+
+[text]
+tag = "Eskom Megaflex tariff"
+source = "Megaflex, non-local authority, above 132 kV, excluding VAT. Real values use inflation of 4.5%."
+decisions_source = "Sources: NERSA decisions on MYPD6 and the Eskom Retail Tariff Plan, Eskom Schedule of Standard Prices 2026/27, NERSA Wholesale Electricity Pricing Methodology consultation paper (May 2026), Electricity Pricing Policy 2026."
+decisions_message = "Price increases are fixed to March 2028, and the new structure moves fixed costs out of energy charges in steps"
+
+[[method]]
+step = "1. Starting point"
+applied = "Actual 2026/27 Megaflex rates for supply above 132 kV."
+basis = "Eskom tariff booklet 2026/27."
+[[method]]
+step = "2. NERSA-approved increases"
+applied = "2027/28: 8.83% on all charges, about 4% above inflation of 4.5%. Time-of-use periods, ratios and the capacity charge share stay as approved. This is the NERSA baseline, held flat in real terms."
+basis = "NERSA revenue decision and the R54 billion correction. Nothing is decided after March 2028."
+[[method]]
+step = "3. APV assumptions"
+applied = "Applied on top of the NERSA baseline, in the four rows below. No further real increase is assumed."
+basis = "Same drivers as APV's earlier WEPS forecasts."
+[[method]]
+step = "  Fixed charge rebalancing"
+applied = "2028/29: the generation capacity charge rises from 30% to 100% of the Eskom proposal, from about R11 to R37/kVA/month. Energy rates are cut 5.6% in real terms."
+basis = "Eskom Retail Tariff Plan proposal. Timing is an APV assumption."
+[[method]]
+step = "  Time-of-use reviews"
+applied = "New period definitions in 2030, 2035 and 2040. Hours are ranked on APV prices for the three years before each review, keeping today's number of peak, standard and off-peak hours."
+basis = "APV hourly prices, main pathway. Definitions are held after 2040."
+[[method]]
+step = "  Energy cost change"
+applied = "The average energy rate moves by the rand rise in the five-year average of the APV hourly price since 2027. Decreases are not passed through."
+basis = "APV hourly prices, by pathway. The five-year average reflects how Eskom recovers cost changes over several years."
+[[method]]
+step = "  Rates at each review"
+applied = "Each of the six rates moves by the rand change in the APV price for its period, and all six are scaled to the level. Between reviews all six move by the same percentage."
+basis = "NERSA applies annual increases evenly across rates."
+[[method]]
+step = "Other charges"
+applied = "Legacy charge, subsidies and network charges are flat in real terms after 2027/28."
+basis = "Not driven by energy cost."
+
+[[decisions]]
+date = "January 2025"
+decision = "NERSA revenue decision for 2025/26 to 2027/28 (MYPD6): increases of 12.74%, 5.36% and 6.19%."
+effect = "Sets the average price path for three years."
+[[decisions]]
+date = "March 2025"
+decision = "NERSA approves the Eskom Retail Tariff Plan, effective 1 April 2025."
+effect = "Changes the tariff structure. See the four rows below."
+[[decisions]]
+date = "  Time-of-use periods"
+decision = "Morning peak cut from three hours to two, evening peak extended from two hours to three, and a two-hour standard period added on Sunday evening."
+effect = "Peak stays at five hours a weekday. About 104 hours a year move from off-peak to standard."
+[[decisions]]
+date = "  Time-of-use ratios"
+decision = "Winter peak to summer off-peak ratio cut from 8:1 to 6:1."
+effect = "Winter rates fall and summer peak rates rise."
+[[decisions]]
+date = "  Legacy charge"
+decision = "Cost of government renewable energy contracts taken out of the time-of-use rates and charged per kWh."
+effect = "R209/MWh in 2026/27 on all energy."
+[[decisions]]
+date = "  Generation capacity charge"
+decision = "New fixed charge per kVA for generation capacity, phased in: 20% of the Eskom proposal in 2025/26 and 30% in 2026/27 and 2027/28. The rest stays in the energy rates."
+effect = "R7.02 then R10.65/kVA/month. Energy rates rose 8.0% in 2026/27 against a headline 8.76%."
+[[decisions]]
+date = "July 2025"
+decision = "NERSA and Eskom settle a R54 billion correction to the MYPD6 revenue decision."
+effect = "Increases lifted to 8.76% for 2026/27 and 8.83% for 2027/28. About R20 billion is left for later years."
+[[decisions]]
+date = "April 2026"
+decision = "2026/27 tariffs take effect for direct customers (municipal bulk tariffs from 1 July 2026)."
+effect = "Current rates."
+[[decisions]]
+date = "May 2026"
+decision = "NERSA consultation paper on the wholesale pricing method for the new market."
+effect = "Energy charge stays a time-of-use allocation of generation cost. The fixed share must be motivated to NERSA."
+[[decisions]]
+date = "August 2026"
+decision = "Revised Electricity Pricing Policy gazetted for comment by government."
+effect = "Calls for cost-reflective, unbundled tariffs within five years."
+[[decisions]]
+date = "Not yet decided"
+decision = "Capacity charge level after 2027/28, the next time-of-use review, and revenue from 2028/29."
+effect = "These are the assumptions the forecast has to make."

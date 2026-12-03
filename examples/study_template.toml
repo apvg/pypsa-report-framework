@@ -122,3 +122,38 @@ peak_demand_source = "APV demand forecast, sum of area peaks (260730 RSA Peak De
 # target_margin = 0.15     # optional line on the reserve margin chart
 [reserves.peak_demand_mw]
 # "2026" = 30000
+
+# Hourly CSV export of the model (optional). Needed for dispatch, supply stack, curtailment,
+# price-setting, fleet flexing, operating reserve and inertia slides.
+# Add hourly_folder = "<folder name>" to each scenario that has an export, then run
+# "python -m pypsa_report hourly study.toml".
+# [hourly]
+# folder = ""                       # holds <hourly_folder>/<year>/<subfolder>/links-p1.csv
+# subfolder = "Results_opt"
+# years = [2030, 2035, 2040, 2050]  # years to read (default: table, snapshot and milestone years)
+# inflexible_technologies = ["Coal"]
+# curtailment_technologies = ["Wind", "Utility PV", "Rooftop PV"]
+
+# Operating reserve post-analysis. The requirement is read from the model's reserves.csv.
+# Set requirement_mw (a number, or a table by year) only to override it.
+# [operating_reserves]
+# limit_by_ramp_rate = true
+# requirement_mw = { "2030" = 1000, "2040" = 1500 }
+# requirement_source = ""
+
+# Inertia constants H in seconds. Technologies not listed give no inertia. Confirm the values.
+# [inertia]
+# average_loading = 0.8
+# floor_gws = 0                     # optional minimum system inertia line
+# [inertia.constant_s]
+# "Coal" = 4.0
+# "Nuclear" = 5.0
+# "Gas" = 4.0
+# "Hydro" = 3.0
+
+# Megaflex module (South Africa only, with modules = ["megaflex"]).
+# [megaflex]
+# tariff_file = ""                  # default: modules/megaflex/tariff_za_2026.toml
+# profiles_file = ""                # hourly solar and wind profiles (xlsx, one column each)
+# pv_column = ""
+# wind_columns = []

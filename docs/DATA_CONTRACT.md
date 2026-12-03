@@ -37,13 +37,41 @@ The validator fails if a link is not matched. Modelling artefacts go in `[exclud
 - `[reserves.capacity_credit]`: share of installed capacity counted as firm, by technology.
 - `target_margin` (optional).
 Reserve margin = firm capacity / peak demand - 1. DSM and unserved energy are not counted.
-Operating reserve slides need an hourly export of reserve provision, which is not yet part
-of the standard outputs.
 
-## 4. Optional extras for guided slides
-- Hourly dispatch by link (`links-p1.csv` per scenario) for dispatch, curtailment,
-  price-setting and supply stack slides.
-- Tariff inputs for the Megaflex module (see `modules/megaflex/README.md`).
+## 4. Hourly export (optional)
+The CSV export of the PyPSA network, one folder per scenario and year:
+`<hourly folder>/<scenario hourly_folder>/<year>/<subfolder>/`. Files used:
+
+| File | Needed | Used for |
+|---|---|---|
+| `links.csv` | yes | `p_nom_opt`, `p_min_pu`, `p_max_pu`, `marginal_cost`, `ramp_limit_up/down`, `bus0` |
+| `links-p1.csv` | yes | hourly output of each link (output = minus p1) |
+| `links-p_max_pu.csv` | if profiles vary | hourly availability of wind, solar and plant on outage |
+| `generators.csv`, `generators-p_max_pu.csv` | optional | resource behind a link (for example hybrid PV behind a limited link) |
+| `reserves.csv` | optional | reserve requirement (`level_area`, `value_mw`). Empty means no requirement in the model |
+
+Only links that are in the links workbook are read, so transmission and intermediate links
+are not double counted. Hourly prices come from the price workbook.
+
+What is calculated (`pypsa_report/hourly.py`, written to `hourly_summary.json`):
+- **Average-day dispatch** by technology and hour of day.
+- **Curtailment** = available output minus dispatched output, per hour.
+- **Fleet flexing**: minimum, average and maximum output, minimum stable level, hours at minimum.
+- **Price-setting technology**: the part-loaded generator whose variable cost is within 5%
+  (or 10 in price units) of the hourly price. Otherwise unserved energy or DSM if used,
+  wind and solar surplus if the price is below the low-price threshold, else storage or other.
+- **Supply stack**: capacity and capacity-weighted variable cost by technology.
+- **Operating reserve, post-analysis**: the most each unit could have held given the
+  dispatch. Up = available minus output, down = output minus minimum stable level. Running
+  units only, each limited to its hourly ramp rate. Storage is not limited by state of
+  charge, so the result is an upper bound. Compared with the requirement if there is one.
+- **Inertia** = H x rated MVA of running synchronous plant, estimated from dispatch at an
+  assumed average loading. H by technology is set in `[inertia.constant_s]`. Confirm the
+  values for each study.
+
+## 5. Module inputs
+- Megaflex (South Africa): tariff file and hourly solar and wind profiles. See
+  `modules/megaflex/README.md`.
 
 ## What the validator checks
 Files exist; 8760 hours for every year; years covered; required sheets; every link matched

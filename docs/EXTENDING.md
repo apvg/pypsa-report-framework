@@ -46,6 +46,10 @@ because a new layout is a change to the house look.
 ## A country module
 Put it in `modules/<name>/` with a README. Add a `[[sections]]` block with
 `module = "<name>"`. It is only offered when `modules = ["<name>"]` is set in `study.toml`.
+Put the builders in `modules/<name>/slides.py`: the build imports that file for every
+enabled module, so `@slide("<section>.<slide>")` there registers them. Keep facts that
+change from year to year (tariff rates, regulator decisions) in a TOML file in the module
+folder, not in the code. `modules/megaflex/` is the worked example.
 
 ## Changing the house style
 Edit `style/style.toml` (colours, fonts, geometry) or replace `template/apv_template.pptx`

@@ -50,7 +50,8 @@ Try it first with made-up data: `python tests/demo.py` builds a small deck in `w
 - `docs/PROCESS_REVIEW.md`: what was learned building the South Africa deck
 
 ## Status
-Version 0.1. Built-in slides cover everything that can be made from the two standard
-files. Slides that need hourly dispatch (average-day dispatch, curtailment, price-setting
-technology, supply stack, operating reserves) and the Megaflex module are catalogued as
-*guided*: the agent builds them from the description until they are added to the library.
+Version 0.2. Built-in slides cover the two standard files, the hourly export (average-day
+dispatch, supply stack, curtailment, price-setting technology, fleet flexing, operating
+reserve post-analysis, inertia) and the Megaflex module for South Africa. Still *guided*:
+the data notes slide and the slide of reserve scheduled inside the optimisation, which
+needs a model run with reserve constraints.

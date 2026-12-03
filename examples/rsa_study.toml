@@ -24,6 +24,7 @@ modules = ["megaflex"]                  # optional modules; megaflex applies to 
 # role = "core": full analysis. role = "variant": price comparison against its base.
 [[scenarios]]
 id = "Fast"
+hourly_folder = "Fast"
 label = "Fast"
 role = "core"
 colour = "5EAAA8"
@@ -32,6 +33,7 @@ links_file = "Links Combined/Fast_links_parameters_combined.xlsx"
 
 [[scenarios]]
 id = "Mod"
+hourly_folder = "Mod"
 label = "Mod"
 role = "core"
 colour = "2E5651"
@@ -40,6 +42,7 @@ links_file = "Links Combined/Mod_links_parameters_combined.xlsx"
 
 [[scenarios]]
 id = "Slow"
+hourly_folder = "Slow"
 label = "Slow"
 role = "core"
 colour = "F05945"
@@ -215,3 +218,37 @@ peak_demand_source = "APV demand forecast, sum of area peaks (260730 RSA Peak De
 "2048" = 29779
 "2049" = 29883
 "2050" = 29983
+
+# Hourly CSV exports (optional). Needed for dispatch, curtailment, price-setting,
+# operating reserve and inertia slides. Run "python -m pypsa_report hourly study.toml".
+[hourly]
+folder = "/mnt/user-data/uploads/2610_SAPP_RSA_csv"
+subfolder = "Results_opt"
+years = [2030, 2035, 2040, 2050]
+inflexible_technologies = ["Coal"]
+curtailment_technologies = ["Wind", "Utility PV", "Rooftop PV"]
+
+[operating_reserves]
+# This model has no reserve requirement (its reserves.csv is empty). When a model has one,
+# it is read from reserves.csv. Set requirement_mw (a number, or a table by year) to override.
+limit_by_ramp_rate = true
+
+# Inertia constants H in seconds by technology. Technologies not listed give no inertia.
+[inertia]
+average_loading = 0.8
+# floor_gws = 100        # optional minimum system inertia line
+[inertia.constant_s]
+"Coal" = 4.0
+"Nuclear" = 5.0
+"Gas" = 4.0
+"Diesel peakers" = 3.0
+"Hydro" = 3.0
+"Pumped storage" = 3.5
+"CSP" = 3.0
+
+# Megaflex module (South Africa only). Tariff inputs default to modules/megaflex/tariff_za_2026.toml.
+[megaflex]
+profiles_file = "/mnt/project-files/2610_SAPP_RSA/Assumptions/260205 Profiles.xlsx"
+pv_column = "NC_PV_Utility"
+wind_columns = ["WC_Wind", "EC_Wind", "NC_Wind"]
+profiles_note = "Real 2026/27 rand. Solar is a Northern Cape utility PV profile. Wind is the average of Western, Eastern and Northern Cape profiles. Energy charge only, before legacy charge and subsidies."

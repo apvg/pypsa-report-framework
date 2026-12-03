@@ -90,10 +90,8 @@ tag = "Market model results"
   title = "Average-day dispatch in {year}"
   archetype = "three_charts_legend"
   ref = 12
-  builder = "guided"
-  default = false
+  builder = "built-in"
   needs = ["hourly_dispatch"]
-  how = "One stacked column chart per core scenario, hours 0 to 23, MW, same y axis, technology stacking order from the style file, storage charging as negative values, shared legend strip."
   [[sections.slides]]
   id = "avg_price"
   title = "Average price by year"
@@ -147,10 +145,8 @@ repeat = "core"
   title = "{scenario}: average-day dispatch by year"
   archetype = "three_charts_legend"
   ref = 20
-  builder = "guided"
-  default = false
+  builder = "built-in"
   needs = ["hourly_dispatch"]
-  how = "Three stacked column charts (2030, 2040, 2050), hours 0 to 23, MW, same y axis, shared legend strip."
   [[sections.slides]]
   id = "prices"
   title = "{scenario}: prices"
@@ -163,10 +159,8 @@ repeat = "core"
   title = "{scenario}: how the supply stack sets the price"
   archetype = "two_charts_table"
   ref = 23
-  builder = "guided"
-  default = false
+  builder = "built-in"
   needs = ["prices", "links", "hourly_dispatch"]
-  how = "Left: stacked column of available capacity by marginal-cost group for three years. Right: price duration curves for the same years with one callout per year saying which technology sets the price for what share of hours."
 
 [[sections]]
 id = "variant"
@@ -246,74 +240,150 @@ tag = "Price risk and revenue"
   title = "Curtailment of wind and solar"
   archetype = "two_charts_table_text"
   ref = 57
-  builder = "guided"
-  default = false
+  builder = "built-in"
   needs = ["hourly_dispatch"]
-  how = "Curtailment is available output minus dispatched output per hour. Left chart: curtailed share by year per core scenario. Right chart: TWh curtailed. Table at the table years."
   [[sections.slides]]
   id = "price_setting"
   title = "Price-setting technology"
   archetype = "chart_text"
   ref = 59
-  builder = "guided"
-  default = false
+  builder = "built-in"
   needs = ["prices", "hourly_dispatch"]
-  how = "Share of hours in which each technology is marginal (hourly price within a tolerance of its marginal cost), stacked 100% column by year."
   [[sections.slides]]
   id = "thermal_flexing"
   title = "Coal fleet flexing"
   archetype = "widechart_table_text"
   ref = 60
-  builder = "guided"
-  default = false
+  builder = "built-in"
   needs = ["hourly_dispatch"]
-  how = "Average, minimum and maximum hourly output of the inflexible fleet by year, and hours at minimum generation."
 
 [[sections]]
 id = "reserves"
 title = "Reserves analysis"
 tag = "Reserves"
   [[sections.slides]]
+  id = "requirement"
+  title = "Reserves applied"
+  archetype = "chart_text"
+  builder = "built-in"
+  needs = ["hourly_dispatch", "reserve_requirement"]
+  [[sections.slides]]
+  id = "scheduled"
+  title = "Reserve in the optimisation"
+  archetype = "chart_text"
+  builder = "guided"
+  default = false
+  needs = ["hourly_reserves"]
+  how = "Only for models with reserve constraints. Stacked column by year of the average MW of reserve scheduled by technology, up above zero and down below, with the requirement as a dashed line. Text: hours short, and which technologies carry the reserve in the first and last year."
+  [[sections.slides]]
+  id = "operating_reserves"
+  title = "Operating reserve: post-analysis"
+  archetype = "chart_text"
+  builder = "built-in"
+  needs = ["hourly_dispatch"]
+  [[sections.slides]]
+  id = "inertia"
+  title = "System inertia"
+  archetype = "two_charts_text"
+  builder = "built-in"
+  needs = ["hourly_dispatch"]
+  [[sections.slides]]
   id = "margin"
   title = "Reserve margin by year"
   archetype = "chart_text"
   builder = "built-in"
+  default = false
   needs = ["links", "reserves_config"]
   [[sections.slides]]
   id = "firm_capacity"
   title = "Firm capacity against peak demand"
   archetype = "three_charts_legend"
   builder = "built-in"
+  default = false
   needs = ["links", "reserves_config"]
   [[sections.slides]]
   id = "scarcity"
   title = "Scarcity indicators"
   archetype = "two_charts_text"
   builder = "built-in"
-  needs = ["prices", "links"]
-  [[sections.slides]]
-  id = "operating_reserves"
-  title = "Operating reserve provision by technology"
-  archetype = "chart_table_text"
-  builder = "guided"
   default = false
-  needs = ["hourly_reserves"]
-  how = "Needs an hourly export of reserve provision by link and reserve product from PyPSA. Stacked column of average provision by technology per year, table of requirement against provision, text on which technologies carry the reserve and the hours with a shortfall."
+  needs = ["prices", "links"]
 
 [[sections]]
 id = "megaflex"
 title = "Eskom Megaflex tariff"
 tag = "Eskom Megaflex tariff"
-module = "megaflex"
+module = "megaflex"        # South Africa only; slides in modules/megaflex/slides.py
   [[sections.slides]]
-  id = "forecast"
-  title = "Megaflex tariff forecast (12 slides)"
+  id = "method"
+  title = "Megaflex forecast: method"
   archetype = "table_message"
   ref = 62
-  builder = "guided"
-  default = false
+  builder = "built-in"
   needs = ["prices", "tariff_inputs"]
-  how = "South Africa only. Follow modules/megaflex/README.md: method table, Megaflex today, NERSA decisions, fixed charge rebalancing, time-of-use reviews, energy cost change, WEPS forecast by pathway, solar and wind offset."
+  [[sections.slides]]
+  id = "decisions"
+  title = "Regulator decisions"
+  archetype = "table_message"
+  ref = 65
+  builder = "built-in"
+  needs = ["prices", "tariff_inputs"]
+  [[sections.slides]]
+  id = "baseline"
+  title = "Megaflex today and after approved increases"
+  archetype = "chart_table_text"
+  ref = 66
+  builder = "built-in"
+  needs = ["prices", "tariff_inputs"]
+  [[sections.slides]]
+  id = "rebalancing"
+  title = "Fixed charge rebalancing"
+  archetype = "chart_table_text"
+  ref = 67
+  builder = "built-in"
+  needs = ["prices", "tariff_inputs"]
+  [[sections.slides]]
+  id = "tou_reviews"
+  title = "Time-of-use reviews"
+  archetype = "table_text"
+  ref = 68
+  builder = "built-in"
+  needs = ["prices", "tariff_inputs"]
+  [[sections.slides]]
+  id = "energy_cost"
+  title = "Energy cost change"
+  archetype = "chart_table_text"
+  ref = 69
+  builder = "built-in"
+  needs = ["prices", "tariff_inputs"]
+  [[sections.slides]]
+  id = "rates"
+  title = "Energy rates at each review"
+  archetype = "two_charts_table"
+  ref = 70
+  builder = "built-in"
+  needs = ["prices", "tariff_inputs"]
+  [[sections.slides]]
+  id = "combined"
+  title = "Forecast: APV assumptions combined"
+  archetype = "two_tables"
+  ref = 71
+  builder = "built-in"
+  needs = ["prices", "tariff_inputs"]
+  [[sections.slides]]
+  id = "pathways"
+  title = "Energy charge by pathway"
+  archetype = "chart_text"
+  ref = 72
+  builder = "built-in"
+  needs = ["prices", "tariff_inputs"]
+  [[sections.slides]]
+  id = "offset"
+  title = "Energy charge offset by solar and wind"
+  archetype = "chart_table_text"
+  ref = 73
+  builder = "built-in"
+  needs = ["prices", "tariff_inputs"]
 
 [[sections]]
 id = "all"

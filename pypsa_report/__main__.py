@@ -2,6 +2,7 @@
 
   scan       list the result files in the input folder and suggest scenario entries
   validate   check the input files against the data contract
+  hourly     read the hourly CSV exports and write hourly_summary.json (optional)
   structure  write structure.md (the checkbox list) to the output folder
   build      build the next version of the deck from structure.md
   qa         run the quality checks on a deck
@@ -40,6 +41,11 @@ def main(argv=None):
             print("WARNING", w)
         print(f"{len(err)} errors, {len(warn)} warnings")
         return 1 if err else 0
+    if cmd == "hourly":
+        from .hourly import run
+        s = run(study)
+        print("scenario-years in summary:", sum(len(v) for v in s.values()))
+        return 0
     if cmd == "structure":
         from .structure import expand, to_markdown
         p = study.output_folder / "structure.md"

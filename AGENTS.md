@@ -28,7 +28,11 @@ Then confirm with the user, in one message:
 - currency and price unit (check this: model files may label local currency as `$`);
 - first and last year, the snapshot years and the milestone years;
 - which optional modules apply (see `modules/`);
-- for the Reserves section: peak demand by year, capacity credits and any target margin.
+- for the Reserves section: peak demand by year, capacity credits and any target margin;
+- whether the hourly CSV export of the model is available (one folder per scenario and
+  year). If so, fill in `[hourly]` and `hourly_folder` on each scenario. It is needed for
+  the dispatch, supply stack, curtailment, price-setting, fleet flexing, operating reserve
+  and inertia slides. Ask the user to confirm the inertia constants in `[inertia]`.
 
 ### Step 3. Validate the data
 Run `python -m pypsa_report validate <study.toml>`.
@@ -36,6 +40,11 @@ Run `python -m pypsa_report validate <study.toml>`.
 - Show the user every WARNING and ask whether it is expected. Warnings have caught real
   model errors before, so do not skip this. Do not build slides on data the user has not
   accepted.
+
+### Step 3b. Read the hourly export (only if `[hourly]` is set)
+Run `python -m pypsa_report hourly <study.toml>`. It reads each scenario and year once and
+writes `hourly_summary.json` in the output folder. Run it again when the model is rerun.
+Slides that need it are skipped, and reported as skipped, when the summary is missing.
 
 ### Step 4. Agree the structure with the checkbox list
 Run `python -m pypsa_report structure <study.toml>`. It writes `structure.md` in the output
