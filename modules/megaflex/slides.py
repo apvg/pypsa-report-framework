@@ -211,7 +211,7 @@ def rebalancing(ctx, s):
 def tou_reviews(ctx, s):
     d = mf(ctx)
     CL = d["CL"]
-    revs = [r for r in CL if r and (not d["tar"].get("hold_periods_after") or r <= d["tar"]["hold_periods_after"])][:3]
+    revs = [r for r in CL if r and (not d["tar"].get("hold_periods_after") or r <= d["tar"]["hold_periods_after"])][:4]
     if not revs:
         return False
     t = ctx.text(s["key"], message="Midday becomes off-peak at the first review and the peak moves to the evening",
@@ -227,7 +227,8 @@ def tou_reviews(ctx, s):
     cw = (W - LW) // 24
     names = [(0, "Today")] + [(r, f"From {r}") for r in revs]
     nrow = 2 * (1 + len(names))
-    tb = sl.shapes.add_table(nrow, 25, Emu(X), Emu(Y), Emu(LW + cw * 24), Emu(320040 * nrow)).table
+    RH = 320040 if nrow <= 10 else 283464
+    tb = sl.shapes.add_table(nrow, 25, Emu(X), Emu(Y), Emu(LW + cw * 24), Emu(RH * nrow)).table
     tb.columns[0].width = Emu(LW)
     for i in range(24):
         tb.columns[i + 1].width = Emu(cw)
@@ -254,8 +255,8 @@ def tou_reviews(ctx, s):
                 cell(tb.cell(ri, h + 1), c_, PERIOD_COL[c_], "FFFFFF" if c_ != "S" else "404040")
             ri += 1
     for r in tb.rows:
-        r.height = Emu(320040)
-    lx, ly = X, Y + 320040 * nrow + 91440
+        r.height = Emu(RH)
+    lx, ly = X, Y + RH * nrow + 91440
     for lab, k in (("P  Peak", "P"), ("S  Standard", "S"), ("O  Off-peak", "O")):
         b = sl.shapes.add_shape(1, Emu(lx), Emu(ly), Emu(1280160), Emu(228600))
         b.fill.solid(); b.fill.fore_color.rgb = rgb(PERIOD_COL[k]); b.line.fill.background()
@@ -294,9 +295,10 @@ def energy_cost(ctx, s):
                                        f"R{add(d['main'], y1):,.0f}/MWh by {y1} in {d['main']['label']}",
                      heading="How the driver works",
                      bullets=[f"At each review the tariff moves by the rand change in the average APV price of the {n} years that follow, against {refs[0]} to {refs[-1]}.",
-                              "A fall in the average is not passed through.",
-                              "Between reviews the rates are flat in real terms."]
-                     + [f"{r} review: " + joinv(f"R{add(c, r):,.0f}" for c in core) + f"/MWh in {labels(core)}." for r in revs],
+                              "A fall in the average is not passed through, so a review can add nothing. Between reviews the rates are flat in real terms."]
+                     + [f"{r} review: " + joinv(f"R{add(c, r):,.0f}" for c in core) + f"/MWh in {labels(core)}."
+                        for r in revs if add(core[-1], r) > (add(core[-1], revs[revs.index(r) - 1]) if revs.index(r) else 0) + 1]
+                     ,
                      note=f"Real rand. The {revs[0] if revs else ''} review uses {F.window(tar, revs[0], ys)[0]} to {F.window(tar, revs[0], ys)[-1]}, and so on." if revs else "Real rand.")
     else:
         n = tar.get("energy_average_years", 5)
@@ -554,7 +556,7 @@ def two_views(ctx, s):
                  bullets=[["No further change. ", "Periods and ratios stay as approved, so the ratios are constant."],
                           ["Periods. ", "With the APV assumptions midday becomes off-peak, the night becomes standard and the peak moves to the evening."],
                           ["Ratios. ", f"The low season standard to off-peak ratio goes from {_ratio(b, 'LS', 'LO'):.2f} to {_ratio(M[last], 'LS', 'LO'):.2f}. "
-                           "The rates move by the rand change in the marginal price for their period, so ratios narrow as the level rises."],
+                           "Each rate moves by the rand change in the marginal price for its period."],
                           ["Level. ", f"The flat-load charge is R{M[ys[-1]]['flat']:,.0f}/MWh in {ys[-1]} against R{M[ys[-1]]['b_flat']:,.0f}/MWh with no further change."]],
                  note="Ratios of the energy rates. After a review a rate applies to different hours than before it.")
     sl = _new(ctx, s, t)
@@ -583,7 +585,7 @@ def solar_loss(ctx, s):
         return False
     A = "widechart_table_text"
     tou = lambda c, y: res[c["id"]][y]["pv"] * res[c["id"]][y]["ereg"] / res[c["id"]][y]["level"]   # reviews without the level change
-    ty = [y for y in sorted(set(revs) | {2045, ys[-1]}) if y in ys][:5]
+    ty = [y for y in sorted(set(revs) | {ys[-1]}) if y in ys][-5:]
     r0 = revs[0]
     pct = lambda a, b_: 100.0 * (a / b_ - 1)
     low = min(M[y]["pv"] - M[y]["b_pv"] for y in ys)

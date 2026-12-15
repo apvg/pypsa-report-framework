@@ -20,7 +20,7 @@ Enable with `modules = ["megaflex"]` in `study.toml`. Status: **built in**.
    for solar).
 4. **APV assumptions**, with no further real increase and no fixed charge rebalancing
    (add `[rebalancing]` to the tariff file only to test one):
-   - reviews in 2030, 2035 and 2040, forward-looking (`forward_looking = true`): each uses
+   - reviews in 2030, 2035, 2040 and 2045, forward-looking (`forward_looking = true`): each uses
      the model prices of the four years that follow it, so 2030 uses 2031 to 2034;
    - time-of-use periods re-ranked on those prices, keeping the hour counts;
    - energy cost change: the level moves by the rand change in the model price for those

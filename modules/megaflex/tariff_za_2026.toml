@@ -5,7 +5,7 @@
 base_year = 2026
 base_label = "2026/27"
 inflation = 0.045
-review_years = [2030, 2035, 2040]         # time-of-use and rate reviews
+review_years = [2030, 2035, 2040, 2045]   # time-of-use and rate reviews
 forward_looking = true                    # a review uses the model years that follow it
 review_lookahead_years = 4                # e.g. the 2030 review uses 2031 to 2034
 review_lookback_years = 3                 # used only when forward_looking is false
@@ -89,8 +89,8 @@ applied = "Applied on top of step 2, in the three rows below. No further real in
 basis = "There is no basis for the size or timing of a rebalancing."
 [[method]]
 step = "  Time-of-use reviews"
-applied = "New period definitions in 2030, 2035 and 2040. Each review is forward-looking: hours are ranked on APV prices for the four years that follow it (2030 uses 2031 to 2034), keeping today's number of peak, standard and off-peak hours."
-basis = "APV hourly prices, main pathway. Definitions are held after 2040."
+applied = "New period definitions in 2030, 2035, 2040 and 2045. Each review is forward-looking: hours are ranked on APV prices for the four years that follow it (2030 uses 2031 to 2034), keeping today's number of peak, standard and off-peak hours."
+basis = "APV hourly prices, main pathway. Definitions are held after 2045."
 [[method]]
 step = "  Energy cost change"
 applied = "At each review the average energy rate moves by the rand change in the APV price for the four years that follow, against 2027 to 2030. Decreases are not passed through. Between reviews the rates are flat in real terms."
