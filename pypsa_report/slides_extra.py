@@ -73,8 +73,10 @@ def capture_by_tech(ctx, s):
     en = ctx.metric("energy", m["id"])
     kind = {t["name"]: t.get("kind", "generation") for t in st.technologies}
     y1 = st.years[-1]
+    skip = set(st.raw.get("analytics", {}).get("capture_by_tech_exclude", []))   # shown elsewhere in the report
     techs = [t for t in techs_present(ctx, [m["id"]], "energy") if kind[t] in ("generation", "storage")
-             and max(en[t].get(y, 0) for y in st.years) > 1.0]
+             and max(en[t].get(y, 0) for y in st.years) > 1.0 and t not in skip
+             and max((capt[t].get(y) or 0) for y in st.years) > 1.0]
     cols = ctx.style["technology_colours"]
     best = sorted([t for t in techs if capt[t].get(y1)], key=lambda t: capt[t][y1])
     t = ctx.text(s["key"], message=f"{m['label']}: in {y1} capture prices range from {ctx.money(capt[best[0]][y1])} for {low(best[0])} "
@@ -90,8 +92,7 @@ def capture_by_tech(ctx, s):
     ty = st.table_years[-6:]
     rows = [[st.price_unit] + [str(y) for y in ty], ["Average price"] + [f0(ctx.metric("avg", m["id"]).get(y)) for y in ty]]
     rows += [[x] + [f0(capt[x].get(y)) for y in ty] for x in techs]
-    box = ctx.deck.box(A, "table")
-    ctx.deck.table(sl, box, rows, widths=[1.7] + [1] * len(ty), row_height=min(230000, (box[3] + 1500000) // len(rows)))
+    ctx.deck.side_table_text(sl, A, rows, t["bullets"], widths=[1.7] + [1] * len(ty))
     if t.get("note"):
         ctx.deck.note(sl, t["note"])
 
@@ -122,9 +123,7 @@ def battery_revenue(ctx, s):
     ty = st.table_years[-6:]
     rows = [[f"{st.currency} thousand/MW"] + [str(y) for y in ty]]
     rows += [[c["label"]] + [f0(data[c["id"]][st.years.index(y)]) for y in ty] for c in core]
-    box = ctx.deck.box(A, "table")
-    ctx.deck.table(sl, box, rows, widths=[1.9] + [1] * len(ty), row_height=min(300000, box[3] // len(rows)))
-    ctx.deck.bullets(sl, ctx.deck.box(A, "text"), t["bullets"], size=ctx.style["fonts"]["bullet_small"])
+    ctx.deck.side_table_text(sl, A, rows, t["bullets"], widths=[2.7] + [1] * len(ty))
     if t.get("note"):
         ctx.deck.note(sl, t["note"])
 
@@ -193,7 +192,7 @@ def reserves_margin(ctx, s):
     ctx.deck.line_chart(sl, ctx.deck.box(A, "chart"), st.years, ser, title="Reserve margin (% of peak demand)",
                         ymin=min(0, int(lo / 10 - 1) * 10))
     ctx.record(s["key"], "Reserve margin %", ["Scenario"] + st.years, [[x[0]] + list(x[1]) for x in ser])
-    ctx.deck.bullets(sl, ctx.deck.box(A, "text"), t["bullets"], heading=t.get("heading"))
+    ctx.deck.panel(sl, ctx.deck.box(A, "text"), t["bullets"], heading=t.get("heading"))
     if t.get("note"):
         ctx.deck.note(sl, t["note"])
 

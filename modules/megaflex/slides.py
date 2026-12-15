@@ -404,7 +404,7 @@ def pathways(ctx, s):
     top = sorted(max(x[1]) for x in ser)
     ctx.deck.line_chart(sl, ctx.deck.box(A, "chart"), ys, ser, title="Energy charge for a flat load and model average price (R/MWh)",
                         ymax=(int(top[-1] * 1.1 / 500) + 1) * 500 if top[-1] < 3 * top[len(core) - 1] else (int(top[len(core) - 1] * 1.5 / 500) + 1) * 500)
-    ctx.deck.bullets(sl, ctx.deck.box(A, "text"), t["bullets"], heading=t.get("heading"), size=10.5)
+    ctx.deck.panel(sl, ctx.deck.box(A, "text"), t["bullets"], heading=t.get("heading"))
     ctx.deck.note(sl, t["note"], (283464, 5990000, 9326880, 230000))
     ctx.record(s["key"], "Energy charge R/MWh", ["Series"] + ys, [[x[0]] + [round(v, 1) for v in x[1]] for x in ser])
 

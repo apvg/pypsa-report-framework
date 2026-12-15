@@ -11,18 +11,33 @@ template = "template/apv_template.pptx"
 [fonts]
 # Body and title fonts come from the template theme. Sizes in points.
 section_tag = { name = "Roboto Condensed", size = 14 }
-message = 13          # bold green message line under the title
-heading = 12          # bold green heading above a bullet list
+# Text and table sizes are minimums: bullets and tables grow to fill their box ([fit]).
+message = 14          # bold green message line under the title
+heading = 13          # bold green heading above a bullet list
 bullet = 11
-bullet_small = 9.5    # text under a table or beside a small chart
+bullet_small = 10     # text under a table or beside a small chart
 exec_summary = 12
-table = 8.5
+table = 9
 table_dense = 8       # appendix tables with 20+ rows
-table_large = 12      # contents page
-chart = 9
-chart_title = 10
-note = 8
-legend = 9
+table_large = 14      # contents page
+chart = 10
+chart_title = 11
+note = 8.5
+legend = 10
+
+# Filling the slide. Text and tables grow up to these sizes while they still fit their box,
+# and the content of a slide that ends short of the content bottom is stretched to reach it.
+[fit]
+bullet_min = 9        # smallest bullet text when a box is overfull
+bullet_max = 16       # largest bullet text (executive summary, conclusions, text panels)
+table_max = 12
+char_width = 0.50     # average character width as a share of the font size
+line_height = 1.22
+max_stretch = 1.45    # most a slide's content is stretched vertically
+max_gap_pt = 16       # most space between bullets when spreading them down a box
+panel_max = 14        # largest text in a tinted side panel
+panel_pad = 91440     # inset of the text inside a tinted panel
+min_gap = 150000      # EMU of free space below the content before stretching is worth it
 
 [colours]
 brand_green = "2E5651"   # message lines, table header fill, headings
@@ -33,6 +48,7 @@ note_grey = "7F7F7F"
 gridline = "E7E6E6"
 axis_line = "BFBFBF"
 table_band = "F2F2F2"
+panel_fill = "EAF3F2"     # light tint behind the text panel beside a chart
 table_header_text = "FFFFFF"
 draft_flag_fill = "FFE8B3"
 draft_flag_text = "7A4B00"
@@ -100,7 +116,7 @@ margin_y = 18288
 # "ref" is the v20 slide the arrangement was measured from.
 [archetypes.chart_text]              # ref 10, 13, 16
 chart = [274320, 1536192, 6309360, 4410717]
-text = [6675120, 1621013, 2926080, 4241074]
+text = [6720840, 1536192, 2926080, 4410717]
 
 [archetypes.chart_table_text]        # ref 18, 25, 32
 chart = [274320, 1536192, 6309360, 4410717]
@@ -167,10 +183,19 @@ table = [320040, 1508760, 9235440, 4389120]
 table = [320040, 1621013, 9235440, 2205356]
 text = [365760, 3996015, 9144000, 1950894]
 
+[archetypes.table_text_tall]         # scenario table that carries most of the slide, short text below
+table = [320040, 1554480, 9235440, 3108960]
+text = [365760, 4754880, 9144000, 1192029]
+
+[archetypes.two_charts_panel]        # two charts and a tinted key-observations panel
+chart1 = [228600, 1536192, 3063240, 4410717]
+chart2 = [3337560, 1536192, 3291840, 4410717]
+panel = [6720840, 1536192, 2926080, 4410717]
+
 [archetypes.text_full]               # ref 4, 77 (executive summary, conclusions)
 text = [365760, 1234440, 9144000, 4754880]
 
-[archetypes.contents]                # ref 3
-table = [548640, 1371600, 8595360, 3566160]
-row_height = 356616
-col_widths = [548640, 5760720, 2286000]
+[archetypes.contents]                # ref 3 (table fills the page: rows share the height)
+table = [320040, 1280160, 9235440, 4663440]
+row_height = 560000                  # tallest row; fewer sections do not give taller rows than this
+col_widths = [822960, 6583680, 1828800]

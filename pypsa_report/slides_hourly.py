@@ -241,7 +241,7 @@ def price_setting(ctx, s):
     ser = [(g, [pct(g, y) for y in ys], other.get(g) or tcol(ctx, g)) for g in groups]
     ctx.deck.bar_chart(sl, ctx.deck.box(A, "chart"), ys, ser, stacked=True, title=f"Share of hours by price-setting technology, {m['label']} (%)",
                        ymax=100, ymin=0)
-    ctx.deck.bullets(sl, ctx.deck.box(A, "text"), t["bullets"], heading=t.get("heading"))
+    ctx.deck.panel(sl, ctx.deck.box(A, "text"), t["bullets"], heading=t.get("heading"))
     if t.get("note"):
         ctx.deck.note(sl, t["note"])
     ctx.record(s["key"], "Price-setting hours", ["Group"] + ys, [[g] + [ps[y].get(g, 0) for y in ys] for g in groups])
@@ -276,9 +276,7 @@ def thermal_flexing(ctx, s):
     for lab, k in (("Installed", "installed"), ("Highest hour", "max"), ("Average", "mean"), ("Lowest hour", "min"), ("Minimum stable level", "sum_p_min")):
         rows.append([lab] + [f"{fx(m, y)[k] / 1000:,.1f}" for y in ys])
     rows.append(["Stations running"] + [str(fx(m, y)["stations"]) for y in ys])
-    box = ctx.deck.box(A, "table")
-    ctx.deck.table(sl, box, rows, widths=[2.2] + [1] * len(ys), row_height=min(300000, box[3] // len(rows)))
-    ctx.deck.bullets(sl, ctx.deck.box(A, "text"), t["bullets"], size=10)
+    ctx.deck.side_table_text(sl, A, rows, t["bullets"], widths=[2.2] + [1] * len(ys))
     ctx.record(s["key"], f"{tech} output GW", ["Series"] + ys, [[x[0]] + [round(v, 2) for v in x[1]] for x in ser])
 
 
@@ -306,7 +304,7 @@ def reserves_requirement(ctx, s):
     sl = new(ctx, s, t)
     ctx.deck.line_chart(sl, ctx.deck.box(A, "chart"), ys, [("Requirement", req, ctx.style["colours"]["brand_green"])],
                         title="Reserve requirement (MW)", legend=False)
-    ctx.deck.bullets(sl, ctx.deck.box(A, "text"), t["bullets"], heading=t.get("heading"))
+    ctx.deck.panel(sl, ctx.deck.box(A, "text"), t["bullets"], heading=t.get("heading"))
     ctx.deck.note(sl, t["note"])
     ctx.record(s["key"], "Reserve requirement MW", ["Year"] + ys, [["Requirement"] + req])
 
@@ -349,7 +347,7 @@ def reserves_post(ctx, s):
     if has_req:
         overlay_lines(ch, 2)
     _trim_legend(ch, len(techs), [len(ser) - 1] if has_req else [])
-    ctx.deck.bullets(sl, ctx.deck.box(A, "text"), t["bullets"], heading=t.get("heading"))
+    ctx.deck.panel(sl, ctx.deck.box(A, "text"), t["bullets"], heading=t.get("heading"))
     ctx.deck.note(sl, t["note"])
     ctx.record(s["key"], "Available reserve MW", ["Series"] + ys,
                [[k + " up"] + [rv[y]["up"].get(k, 0) for y in ys] for k in techs]

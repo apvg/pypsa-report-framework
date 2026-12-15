@@ -50,9 +50,12 @@ def to_markdown(study, sections):
          "the standard files do not hold, so they need the extra input named beside them.", ""]
     n = 0
     has_hourly = bool(study.raw.get("hourly", {}).get("folder"))
+    has_demand = bool(study.raw.get("demand", {}).get("file"))
 
     def default(sp):
         if "hourly_dispatch" in sp.get("needs", []) and not has_hourly:
+            return False
+        if "demand" in sp.get("needs", []) and not has_demand:
             return False
         return sp.get("default", True)
     for sec in sections:
@@ -69,6 +72,8 @@ def to_markdown(study, sections):
                 extra = f" *(guided, needs: {needs})*"
             elif "hourly_dispatch" in sp.get("needs", []) and not has_hourly:
                 extra = " *(needs the hourly export: set [hourly] in study.toml)*"
+            elif "demand" in sp.get("needs", []) and not has_demand:
+                extra = " *(needs demand statistics: set [demand] file in study.toml)*"
             L.append(f"- [{'x' if default(sp) else ' '}] {s['title']} `{s['key']}`{extra}")
         L.append("")
     return "\n".join(L)

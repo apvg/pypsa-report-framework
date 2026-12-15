@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0 (December 2026)
+Layout and content changes from the December 2026 South Africa review:
+- Slides fill the page. Text grows to fit its box (`[fit]` in `style/style.toml`), table fonts
+  grow where the cells allow, and content is stretched down to the content bottom.
+- Side text beside a chart sits in a tinted panel with bold lead-ins.
+- New `scenarios.demand` slide (monthly demand, average daily profile, key observations),
+  fed by `[demand] file` in `study.toml`.
+- Scenarios slide: one row per scenario or variant group with "why it matters" when
+  `purpose` is set in `study.toml`.
+- Capacity and energy mix comparison slides break the changes down by technology.
+- `[analytics] capture_by_tech_exclude` leaves out technologies shown elsewhere.
+- Tables with bullets underneath share one column (`Deck.side_table_text`).
+- Contents table fills the page, with centred number and slide columns.
+- Windows fix: `csv.field_size_limit` no longer overflows in the hourly step.
+
 ## 0.2.1 (December 2026)
 Fixes from a test on a clean copy (single-scenario, two-scenario, short-horizon and full
 studies; Python 3.9 and 3.13):
