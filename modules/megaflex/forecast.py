@@ -88,17 +88,27 @@ def real_factor(tar, y):
     return f
 
 
-def clocks(tar, prices_main, years):
+def window(tar, R, years):
+    """Model years that inform the review in year R: the years after it when the reviews are
+    forward-looking, otherwise the years before it."""
+    if tar.get("forward_looking"):
+        n = tar.get("review_lookahead_years", 4)
+        return [y for y in range(R + 1, R + n + 1) if y in years]
     lb = tar.get("review_lookback_years", 3)
+    return [y for y in range(R - lb, R) if y in years]
+
+
+def clocks(tar, prices_main, years):
     out = {0: dict(tar["periods"])}
     last = None
     for R in tar["review_years"]:
-        if R > years[-1] or any(y not in prices_main for y in range(R - lb, R)):
+        w = [y for y in window(tar, R, years) if y in prices_main]
+        if R > years[-1] or not w:
             continue
         if last and tar.get("hold_periods_after") and R > tar["hold_periods_after"]:
             out[R] = dict(out[last])
         else:
-            out[R] = derive_clock(tar, prices_main, list(range(R - lb, R)))
+            out[R] = derive_clock(tar, prices_main, w)
             for k, v in tar.get("period_overrides", {}).items():
                 yy, key = k.split(".")
                 if int(yy) == R:
@@ -107,41 +117,70 @@ def clocks(tar, prices_main, years):
     return out
 
 
+def hourly(tar, rates, clock, y):
+    """The energy rate in each of the 8,760 hours of year y."""
+    return [rates[l] for l in labels(tar, clock, y)]
+
+
+def day_profile(vals):
+    """Average by hour of day of an 8,760-hour series that starts at 00:00."""
+    return [sum(vals[h::24]) / len(vals[h::24]) for h in range(24)]
+
+
 def forecast(tar, prices, years, CL, pv=None, wind=None):
-    """Forecast for one scenario. prices: {year: [8760]}. Returns {year: row dict}."""
+    """Forecast for one scenario. prices: {year: [8760]}. Returns {year: row dict}.
+
+    Each row holds two views. "No further change" (keys b_*): the approved tariff held flat in
+    real terms with today's periods. "APV assumptions" (plain keys): reviews change the
+    periods, the rates and the level."""
     E0 = tar["rates"]
     reb = tar.get("rebalancing", {})
     ref = tar["energy_reference_year"]
-    n = tar.get("energy_average_years", 5)
-    lb = tar.get("review_lookback_years", 3)
+    fwd = tar.get("forward_looking", False)
+    revs = sorted(r for r in CL if r)
     mavg = {y: sum(prices[y]) / len(prices[y]) for y in years}
     cut = lambda y: (1 - reb.get("energy_cut", 0)) if reb and y >= reb["year"] else 1.0
     ereg = {y: wavg(tar, E0) * real_factor(tar, y) * cut(y) for y in years}
     delta, run = {}, 0.0
-    for y in years:
-        if y > ref:
-            w = [mavg[k] for k in range(max(ref, y - n + 1), y + 1)]
-            run = max(run, sum(w) / len(w) - mavg[ref])
-        delta[y] = run
+    if fwd:
+        # level steps at each review, by the change in the model price over the years that follow
+        ref_years = [y for y in years if ref <= y <= (revs[0] if revs else years[-1])]
+        mref_level = sum(mavg[y] for y in ref_years) / len(ref_years)
+        for y in years:
+            if y in revs:
+                w = window(tar, y, years)
+                run = max(run, sum(mavg[k] for k in w) / len(w) - mref_level)
+            delta[y] = run
+    else:
+        n = tar.get("energy_average_years", 5)
+        ref_years = [ref]
+        for y in years:
+            if y > ref:
+                w = [mavg[k] for k in range(max(ref, y - n + 1), y + 1)]
+                run = max(run, sum(w) / len(w) - mavg[ref])
+            delta[y] = run
     level = {y: ereg[y] + delta[y] for y in years}
     last = max(years)
     base = {k: E0[k] * real_factor(tar, last) * cut(last) for k in K}
-    mref = period_avg(tar, prices, [ref], CL[0])
+    mref = period_avg(tar, prices, ref_years, CL[0])
     clock, struct, rows = CL[0], dict(E0), {}
     for y in years:
         if y in CL and y != 0:
             clock = CL[y]
-            m = period_avg(tar, prices, list(range(y - lb, y)), clock)
+            m = period_avg(tar, prices, window(tar, y, years), clock)
             struct = {k: base[k] + m[k] - mref[k] for k in K}
         scale = level[y] / wavg(tar, struct)
         rates = {k: struct[k] * scale for k in K}
-        lab = labels(tar, clock, y)
-        h = [rates[l] for l in lab]
-        row = dict(rates, model=mavg[y], level=level[y], ereg=ereg[y], flat=sum(h) / len(h))
+        h = hourly(tar, rates, clock, y)
+        brates = {k: E0[k] * real_factor(tar, y) for k in K}
+        bh = hourly(tar, brates, CL[0], y)
+        row = dict(rates, model=mavg[y], level=level[y], ereg=ereg[y], flat=sum(h) / len(h),
+                   clock=clock, b_flat=sum(bh) / len(bh), b_rates=brates)
         for nm, prof in (("pv", pv), ("wind", wind)):
             if prof:
                 tot = sum(prof)
                 row[nm] = sum(a * b for a, b in zip(h, prof)) / tot
+                row["b_" + nm] = sum(a * b for a, b in zip(bh, prof)) / tot
                 row["model_" + nm] = sum(a * b for a, b in zip(prices[y], prof)) / tot
         rows[y] = row
     return rows

@@ -157,6 +157,7 @@ def build(study, selection=None, log=print):
                     contents_slide = deck.built[-1][0]
         if not made_any and div is not None:
             deck.remove(div)                # no empty section divider
+    deck.fill_all()                         # stretch short slides to the content bottom
     if contents_slide is not None:
         slides_core.fill_contents(ctx, contents_slide)
     v, stem = next_version(study)

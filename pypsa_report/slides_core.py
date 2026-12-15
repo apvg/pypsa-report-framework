@@ -134,7 +134,8 @@ def fill_contents(ctx, sl):
         rows.append([str(n), title, f"{i + 4} to {j + 2}" if j - i > 2 else f"{i + 4}"])
     x, y, w, h = a["table"]
     d.table(sl, (x, y, w, h), rows, widths=a["col_widths"], size=ctx.style["fonts"]["table_large"],
-            aligns=["l", "l", "l"], bold_first_col=False, band=False, row_height=a["row_height"])
+            aligns=["c", "l", "c"], bold_first_col=False, band=True,
+            row_height=min(a["row_height"], h // len(rows)), fit=False)
 
 
 @slide("front.exec_summary")
@@ -192,32 +193,147 @@ def key_numbers(ctx, s):
 @slide("scenarios.overview")
 def scenarios_overview(ctx, s):
     st = ctx.study
-    rows = [["Group", "Scenarios", "What changes", "Analysis in this report"],
-            ["Core pathways", ", ".join(c["label"] for c in st.core),
-             st.raw["study"].get("core_description", "The main pathways. The model optimises the build."),
-             "Full: capacity, energy mix and prices"]]
-    for g in st.groups:
-        rows.append([g["label"], ", ".join(v["label"] for v in st.variants(g["id"])),
-                     g.get("description", ""), "Price comparison"])
-    t = ctx.text(s["key"], message=(f"{len(st.scenarios)} scenarios: {len(st.core)} core pathway{'s' if len(st.core) > 1 else ''}"
+    study = st.raw["study"]
+    detailed = any(c.get("purpose") for c in st.core) or any(g.get("purpose") for g in st.groups)
+    if detailed:
+        # one row per core pathway and per variant group, saying why each matters
+        rows = [["Scenario", "What changes", "Why it matters and what it shows", "Analysis in this report"]]
+        for c in st.core:
+            rows.append([c["label"], c.get("description", ""), c.get("purpose", ""),
+                         "Full: capacity, energy mix, dispatch and prices"])
+        for g in st.groups:
+            rows.append([g["label"] + ": " + ", ".join(v["label"] for v in st.variants(g["id"])),
+                         g.get("description", ""), g.get("purpose", ""), g.get("analysis", "Price comparison")])
+        widths = [1.5, 2.9, 4.0, 1.7]
+    else:
+        rows = [["Group", "Scenarios", "What changes", "Analysis in this report"],
+                ["Core pathways", ", ".join(c["label"] for c in st.core),
+                 study.get("core_description", "The main pathways. The model optimises the build."),
+                 "Full: capacity, energy mix and prices"]]
+        for g in st.groups:
+            rows.append([g["label"], ", ".join(v["label"] for v in st.variants(g["id"])),
+                         g.get("description", ""), "Price comparison"])
+        widths = [1.3, 1.8, 4.2, 2.4]
+    t = ctx.text(s["key"], message=study.get("scenario_message") or ((f"{len(st.scenarios)} scenarios: {len(st.core)} core pathway{'s' if len(st.core) > 1 else ''}"
                           + (f" and {len(st.groups)} set{'s' if len(st.groups) > 1 else ''} of variants" if st.groups else "")) if len(st.scenarios) > 1
-                 else f"One scenario: {st.core[0]['label']}",
+                 else f"One scenario: {st.core[0]['label']}"),
                  heading="Definitions",
                  bullets=[f"Model: PyPSA, hourly resolution, {st.years[0]} to {st.years[-1]}.",
-                          f"Prices are the hourly marginal price in {st.price_unit}.",
-                          "Average price is the simple average of the hourly price in the year.",
+                          f"Prices are the hourly marginal price in {st.price_unit}. Average price is the simple average of the hourly price in the year.",
                           "Capture price is the revenue of a technology divided by its energy.",
                           "4-hour BESS arbitrage is the mean of the 4 most expensive hours minus the mean of the 4 cheapest hours of each day, averaged over the year."])
     sl = new(ctx, s, t)
-    box = ctx.deck.box("table_text", "table")
-    ctx.deck.table(sl, box, rows, widths=[1.3, 1.8, 4.2, 2.4], size=10, aligns=["l"] * 4,
-                   row_height=min(box[3] // len(rows), 420000))
-    ctx.deck.bullets(sl, ctx.deck.box("table_text", "text"), t["bullets"], heading=t.get("heading"))
+    d = ctx.deck
+    A = "table_text_tall" if detailed else "table_text"
+    box = d.box(A, "table")
+    d.table(sl, box, rows, widths=widths, size=10, aligns=["l"] * 4,
+            row_height=box[3] // len(rows) if detailed else min(box[3] // len(rows), 420000))
+    d.bullets(sl, d.box(A, "text"), t["bullets"], heading=t.get("heading"), max_size=13)
+
+
+def _demand(ctx):
+    """Demand statistics named in study.toml ([demand] file = "...toml"), or None."""
+    cfg = ctx.study.raw.get("demand", {})
+    f = cfg.get("file")
+    if not f:
+        return None
+    from .config import load_toml
+    from pathlib import Path
+    p = Path(f)
+    if not p.is_absolute():
+        p = ctx.study.input_folder / f
+    return load_toml(p) if p.exists() else None
+
+
+@slide("scenarios.demand")
+def scenarios_demand(ctx, s):
+    """Demand by month and by hour of day for two years, with a key observations panel."""
+    dm = _demand(ctx)
+    if not dm:
+        return False
+    st = ctx.study
+    d = ctx.deck
+    A = "two_charts_panel"
+    yrs = sorted(k for k in dm if k.startswith("y"))[:2]
+    Y = [k[1:] for k in yrs]
+    a, b = dm[yrs[0]], dm[yrs[-1]]
+    gw = lambda v: v / 1000.0
+    months = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
+    mnames = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+              "October", "November", "December"]
+    hi, lo = max(a["monthly"]), min(a["monthly"])
+    hmin = a["daily"].index(min(a["daily"])); hmax = a["daily"].index(max(a["daily"]))
+    obs = [["Flat demand. ", f"{a['gwh'] / 1000:,.0f} TWh in {Y[0]} and {b['gwh'] / 1000:,.0f} TWh in {Y[-1]}. Demand is the same in every scenario."],
+           ["Little seasonal swing. ", f"Monthly averages in {Y[0]} stay between {gw(lo):.1f} and {gw(hi):.1f} GW, highest in {mnames[a['monthly'].index(hi)]}."],
+           ["Evening peak. ", f"The average day rises from {gw(min(a['daily'])):.1f} GW at {hmin:02d}:00 to {gw(max(a['daily'])):.1f} GW at {hmax:02d}:00. "
+            f"The {Y[0]} peak is {gw(a['peak']):.1f} GW and the minimum {gw(a['minimum']):.1f} GW."]]
+    if "net" in a and "net" in b:
+        obs.append(["Wind and solar reshape what is left. ", f"After wind and solar the midday average falls from {gw(a['net'][12]):.1f} GW in {Y[0]} "
+                    f"to {gw(b['net'][12]):.1f} GW in {Y[-1]}, while 19:00 stays at {gw(b['net'][19]):.1f} GW."])
+    if "coal_min" in b:
+        txt = f"Demand never falls below the coal minimum ({gw(a['coal_min']):.1f} GW in {Y[0]}, {gw(b['coal_min']):.1f} GW in {Y[-1]})."
+        if b.get("hours_net_below_coal_min"):
+            txt += f" After wind and solar it is below it in {b['hours_net_below_coal_min']:,} hours of {Y[-1]}."
+        obs.append(["Coal minimum. ", txt])
+    t = ctx.text(s["key"], message=f"Demand is flat at about {b['gwh'] / 1000:,.0f} to {a['gwh'] / 1000:,.0f} TWh a year, with an evening peak of about {gw(a['peak']):.0f} GW",
+                 heading="Key observations", bullets=obs,
+                 note=dm.get("note", f"Demand {a['gwh']:,.0f} GWh in {Y[0]} and {b['gwh']:,.0f} GWh in {Y[-1]}, before rooftop PV. Each year is modelled as 8,760 hours."))
+    sl = new(ctx, s, t)
+    cy = ctx.style["series_colours"]
+    c0, c1 = ctx.style["colours"]["brand_teal"], ctx.style["colours"]["brand_green"]
+    d.bar_chart(sl, d.box(A, "chart1"), months, [(Y[0], [gw(v) for v in a["monthly"]], c0), (Y[-1], [gw(v) for v in b["monthly"]], c1)],
+                stacked=False, title="Average demand by month (GW)", decimals=2, ymin=0)
+    hours = [f"{h:02d}" for h in range(24)]
+    ser = [(f"Demand {Y[0]}", [gw(v) for v in a["daily"]], c0, False), (f"Demand {Y[-1]}", [gw(v) for v in b["daily"]], c1, False)]
+    if "net" in a and "net" in b:
+        ser += [(f"After wind and solar {Y[0]}", [gw(v) for v in a["net"]], c0, True),
+                (f"After wind and solar {Y[-1]}", [gw(v) for v in b["net"]], c1, True)]
+    if "coal_min" in b:
+        ser.append((f"Coal minimum {Y[-1]}", [gw(b["coal_min"])] * 24, cy["neutral_dark"], True))
+    d.line_chart(sl, d.box(A, "chart2"), hours, ser, title="Average daily profile (GW)", decimals=2)
+    d.panel(sl, d.box(A, "panel"), t["bullets"], heading=t.get("heading"))
+    ctx.record(s["key"], "Demand by month (MW)", ["Year"] + mnames, [[Y[0]] + a["monthly"], [Y[-1]] + b["monthly"]])
+    ctx.record(s["key"], "Average daily profile (MW)", ["Series"] + hours, [[n] + [round(v * 1000) for v in vals] for n, vals, *_ in ser])
+    if t.get("note"):
+        d.note(sl, t["note"])
 
 
 # ------------------------------------------------------------------ core comparison
 def _three(ctx, fn, y):
     return joinv(fn(c, y) for c in ctx.study.core)
+
+
+def tech_bullets(ctx, metric, unit, spread=1.0, change=1.0, most=6, decimals=1):
+    """Bullets that break a capacity or energy comparison down by technology.
+
+    Technologies that differ between the core pathways come first, largest difference first,
+    with the value for each pathway in each milestone year in which they differ. Technologies
+    that are the same in every pathway but change over time follow, as one path.
+    """
+    st = ctx.study
+    core, ms = st.core, milestone_years(st)
+    fmt = lambda v: f"{v:,.{decimals}f}"
+    val = lambda c, t, y: ctx.metric(metric, c["id"]).get(t, {}).get(y, 0.0)
+    kinds = {t["name"]: t.get("kind", "generation") for t in st.technologies}
+    differ, common = [], []
+    for t in techs_present(ctx, [c["id"] for c in core], metric):
+        if kinds.get(t) == "unserved":
+            continue
+        gaps = {y: max(val(c, t, y) for c in core) - min(val(c, t, y) for c in core) for y in ms}
+        if len(core) > 1 and max(gaps.values()) >= spread:
+            ys = [y for y in ms if gaps[y] >= spread / 2]
+            txt = "; ".join(" / ".join(fmt(val(c, t, y)) for c in core) + f" {unit} in {y}" for y in ys)
+            differ.append((max(gaps.values()), [t + ". ", txt + "."]))
+        else:
+            v = [sum(val(c, t, y) for c in core) / len(core) for y in ms]
+            if max(v) - min(v) >= change:
+                verb = "falls" if v[-1] < v[0] else "rises"
+                path = ", ".join(f"{fmt(x)} {unit} in {y}" for x, y in zip(v, ms))
+                common.append((max(v) - min(v), [t + ". ", f"Same in every pathway: {path}." if len(core) > 1
+                                                else f"{path}."]))
+    differ = [b for _, b in sorted(differ, key=lambda x: -x[0])][:most - 2]
+    common = [b for _, b in sorted(common, key=lambda x: -x[0])][:most - len(differ)]
+    return differ + common
 
 
 @slide("compare.capacity")
@@ -226,12 +342,12 @@ def compare_capacity(ctx, s):
     core, ms = st.core, milestone_years(st)
     tot = lambda c, y: f"{sum(d.get(y, 0) for d in ctx.metric('cap', c['id']).values()):,.0f} GW"
     t = ctx.text(s["key"], message=f"Installed capacity in {ms[-1]}: {_three(ctx, tot, ms[-1])} in {labels(core)}",
-                 heading="What changes",
-                 bullets=[f"{y}: {_three(ctx, tot, y)} installed in {labels(core)}." for y in ms],
+                 heading=f"What changes ({' / '.join(c['label'] for c in core)})" if len(core) > 1 else "What changes",
+                 bullets=tech_bullets(ctx, "cap", "GW") or [f"{y}: {_three(ctx, tot, y)} installed in {labels(core)}." for y in ms],
                  note="DSM is shown at its peak use in each year. Unserved energy is not a capacity and is left out.")
     sl = new(ctx, s, t)
     grouped_stack(ctx, sl, ctx.deck.box("chart_text", "chart"), core, "cap", ms, "GW")
-    ctx.deck.bullets(sl, ctx.deck.box("chart_text", "text"), t["bullets"], heading=t.get("heading"))
+    ctx.deck.panel(sl, ctx.deck.box("chart_text", "text"), t["bullets"], heading=t.get("heading"))
     if t.get("note"):
         ctx.deck.note(sl, t["note"])
 
@@ -247,12 +363,13 @@ def compare_energy(ctx, s):
         gen = sum(d.get(y, 0) for t, d in e.items() if kind[t] == "generation")
         return f"{100 * sum(e.get(k, {}).get(y, 0) for k in kinds) / gen:.0f}%" if gen else "n/a"
     t = ctx.text(s["key"], message=f"Wind and solar supply {_three(ctx, share, ms[-1])} of generation in {ms[-1]} in {labels(core)}",
-                 heading="What changes",
-                 bullets=[f"{y}: wind and solar are {_three(ctx, share, y)} of generation." for y in ms],
+                 heading=f"What changes ({' / '.join(c['label'] for c in core)})" if len(core) > 1 else "What changes",
+                 bullets=[["Wind and solar share. ", "; ".join(" / ".join(share(c, y) for c in core) + f" in {y}" for y in ms) + "."]]
+                         + tech_bullets(ctx, "energy", "TWh", spread=3.0, change=5.0, most=5, decimals=0),
                  note="Shares are of generation excluding storage discharge and DSM. Storage is shown at its discharge.")
     sl = new(ctx, s, t)
     grouped_stack(ctx, sl, ctx.deck.box("chart_text", "chart"), core, "energy", ms, "TWh")
-    ctx.deck.bullets(sl, ctx.deck.box("chart_text", "text"), t["bullets"], heading=t.get("heading"))
+    ctx.deck.panel(sl, ctx.deck.box("chart_text", "text"), t["bullets"], heading=t.get("heading"))
     if t.get("note"):
         ctx.deck.note(sl, t["note"])
 
@@ -261,14 +378,28 @@ def _line_slide(ctx, s, metric, what, heading="Reading the chart"):
     st = ctx.study
     core, ms = st.core, milestone_years(st)
     val = lambda c, y: ctx.money(ctx.metric(metric, c["id"]).get(y))
+    bl = [[f"{y}. ", f"{_three(ctx, val, y)} per MWh in {labels(core)}."] for y in ms]
+    # period averages either side of the middle milestone, the peak and the spread
+    yrs = [y for y in st.years if all(ctx.metric(metric, c["id"]).get(y) is not None for c in core)]
+    if len(ms) >= 3 and len(yrs) > 6:
+        mid = ms[len(ms) // 2]
+        for a, b in ((yrs[1] if len(yrs) > 1 else yrs[0], ms[0] + (mid - ms[0]) // 2), (mid, yrs[-1])):
+            span = [y for y in yrs if a <= y <= b]
+            if span:
+                avg = lambda c: ctx.money(sum(ctx.metric(metric, c["id"])[y] for y in span) / len(span))
+                bl.append([f"Average {span[0]} to {span[-1]}. ", joinv(avg(c) for c in core) + " per MWh."])
+        top = max(((ctx.metric(metric, c["id"])[y], c["label"], y) for c in core for y in yrs if y >= ms[0]), key=lambda x: x[0])
+        bl.append(["Highest year. ", f"{top[1]} reaches {ctx.money(top[0])} per MWh in {top[2]}."])
+        if len(core) > 1:
+            gap = lambda y: max(ctx.metric(metric, c["id"])[y] for c in core) - min(ctx.metric(metric, c["id"])[y] for c in core)
+            bl.append(["Spread between pathways. ", "; ".join(f"{ctx.money(gap(y))} in {y}" for y in ms) + "."])
     t = ctx.text(s["key"], message=f"{what} in {ms[-1]}: {_three(ctx, val, ms[-1])} per MWh in {labels(core)}",
-                 heading=heading,
-                 bullets=[f"{y}: {_three(ctx, val, y)} per MWh in {labels(core)}." for y in ms])
+                 heading=heading, bullets=bl)
     sl = new(ctx, s, t)
     data = [series_of(ctx, metric, c["id"]) for c in core]
     lines(ctx, sl, ctx.deck.box("chart_text", "chart"), core, lambda sc: series_of(ctx, metric, sc["id"]),
           title=f"{what} ({st.price_unit})", ymax=cap(data))
-    ctx.deck.bullets(sl, ctx.deck.box("chart_text", "text"), t["bullets"], heading=t.get("heading"))
+    ctx.deck.panel(sl, ctx.deck.box("chart_text", "text"), t["bullets"], heading=t.get("heading"))
     if t.get("note"):
         ctx.deck.note(sl, t["note"])
 
@@ -340,8 +471,16 @@ def compare_avg_day(ctx, s):
     sl = new(ctx, s, t)
     top = max(max(v) for v in days.values())
     ymax = (int(top / 500) + 1) * 500
+    nrow = 1 + len(core) * len(ys)
+    rh = 175000
+    tbx = ctx.deck.box(A, "text")
+    bottom = ctx.style["chrome"]["content_bottom"]
+    text_h = min(tbx[3], 330000 * len(ys))
+    table_y = bottom - text_h - 60000 - rh * nrow
     for i, y in enumerate(ys):
-        lines(ctx, sl, ctx.deck.box(A, f"chart{i + 1}"), core, lambda sc, y=y: days[(sc["id"], y)],
+        cb = ctx.deck.box(A, f"chart{i + 1}")
+        cb = (cb[0], cb[1], cb[2], min(cb[3], table_y - 80000 - cb[1]))
+        lines(ctx, sl, cb, core, lambda sc, y=y: days[(sc["id"], y)],
               title=f"{y} ({st.price_unit})", cats=list(range(24)), ymax=ymax)
     rows = _avg_day_rows(ctx, core, ys[0])
     for r in _avg_day_rows(ctx, core, ys[-1])[1:] if len(ys) > 1 else []:
@@ -351,10 +490,10 @@ def compare_avg_day(ctx, s):
             r[0] = f"{r[0]} {ys[0]}"
         rows[0][0] = st.price_unit
     box = ctx.deck.box(A, "table")
-    ctx.deck.table(sl, box, rows, widths=[1.6] + [1] * 5, size=8, row_height=min(190000, box[3] // len(rows)))
-    tb = ctx.deck.box(A, "text")
-    y = max(tb[1], box[1] + 222000 * len(rows) + 60000)
-    ctx.deck.bullets(sl, (tb[0], y, tb[2], tb[3]), t["bullets"], size=ctx.style["fonts"]["bullet_small"])
+    box = (box[0], table_y, box[2], rh * len(rows))
+    ctx.deck.table(sl, box, rows, widths=[1.6] + [1] * 5, size=9, row_height=rh)
+    ctx.deck.bullets(sl, (tbx[0], bottom - text_h, tbx[2], text_h), t["bullets"],
+                     size=ctx.style["fonts"]["bullet_small"], max_size=12)
 
 
 # ------------------------------------------------------------------ per scenario
@@ -542,9 +681,6 @@ def variant_avg_day(ctx, s):
     rows = _avg_day_rows(ctx, scs, y)
     rows = [[r[0], r[1], r[3], r[4], r[5]] for r in rows]
     rows[0] = [str(y), "Night", "Midday", "Evening", "Day avg"]
-    box = ctx.deck.box(A, "table")
-    ctx.deck.table(sl, box, rows, widths=[1.7, 1, 1, 1, 1], row_height=min(300000, box[3] // len(rows)))
-    tb = ctx.deck.box(A, "text")
-    ctx.deck.bullets(sl, tb, t["bullets"], size=ctx.style["fonts"]["bullet_small"])
+    ctx.deck.side_table_text(sl, A, rows, t["bullets"], widths=[1.7, 1, 1, 1, 1])
     if t.get("note"):
         ctx.deck.note(sl, t["note"])

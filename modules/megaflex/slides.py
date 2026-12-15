@@ -104,7 +104,7 @@ def method(ctx, s):
     d = mf(ctx)
     rows = [["Step", "What is applied", "Basis"]] + [[m["step"], m["applied"], m["basis"]] for m in d["tar"]["method"]]
     _text_table(ctx, s, rows, [1.9, 4.5, 2.9],
-                "The forecast starts from today's tariff, applies the approved increases, then adds APV's assumptions",
+                "Today's tariff, the approved increases, the view if nothing else changes, then APV's assumptions",
                 f"All values in real {d['tar']['base_label']} rand. Tariff years run from 1 April and are matched to the model year in which they start.")
 
 
@@ -211,12 +211,14 @@ def rebalancing(ctx, s):
 def tou_reviews(ctx, s):
     d = mf(ctx)
     CL = d["CL"]
-    revs = [r for r in CL if r and (not d["tar"].get("hold_periods_after") or r <= d["tar"]["hold_periods_after"])][:3]
+    revs = [r for r in CL if r and (not d["tar"].get("hold_periods_after") or r <= d["tar"]["hold_periods_after"])][:4]
     if not revs:
         return False
     t = ctx.text(s["key"], message="Midday becomes off-peak at the first review and the peak moves to the evening",
                  heading="Reading the strips",
-                 bullets=[f"Each review ranks the 24 hours on {d['main']['label']} prices for the {d['tar'].get('review_lookback_years', 3)} years before it.",
+                 bullets=[(f"Each review is forward-looking: it ranks the 24 hours on {d['main']['label']} prices for the {d['tar'].get('review_lookahead_years', 4)} years that follow it."
+                           if d['tar'].get('forward_looking') else
+                           f"Each review ranks the 24 hours on {d['main']['label']} prices for the {d['tar'].get('review_lookback_years', 3)} years before it."),
                           "The hour count is unchanged from today's tariff for each day type.",
                           "Saturdays and Sundays follow the same rule."],
                  note="Hour shown is the hour starting. Definitions are held after the last review shown.")
@@ -225,7 +227,8 @@ def tou_reviews(ctx, s):
     cw = (W - LW) // 24
     names = [(0, "Today")] + [(r, f"From {r}") for r in revs]
     nrow = 2 * (1 + len(names))
-    tb = sl.shapes.add_table(nrow, 25, Emu(X), Emu(Y), Emu(LW + cw * 24), Emu(320040 * nrow)).table
+    RH = 320040 if nrow <= 10 else 283464
+    tb = sl.shapes.add_table(nrow, 25, Emu(X), Emu(Y), Emu(LW + cw * 24), Emu(RH * nrow)).table
     tb.columns[0].width = Emu(LW)
     for i in range(24):
         tb.columns[i + 1].width = Emu(cw)
@@ -252,8 +255,8 @@ def tou_reviews(ctx, s):
                 cell(tb.cell(ri, h + 1), c_, PERIOD_COL[c_], "FFFFFF" if c_ != "S" else "404040")
             ri += 1
     for r in tb.rows:
-        r.height = Emu(320040)
-    lx, ly = X, Y + 320040 * nrow + 91440
+        r.height = Emu(RH)
+    lx, ly = X, Y + RH * nrow + 91440
     for lab, k in (("P  Peak", "P"), ("S  Standard", "S"), ("O  Off-peak", "O")):
         b = sl.shapes.add_shape(1, Emu(lx), Emu(ly), Emu(1280160), Emu(228600))
         b.fill.solid(); b.fill.fore_color.rgb = rgb(PERIOD_COL[k]); b.line.fill.background()
@@ -272,31 +275,55 @@ def energy_cost(ctx, s):
     d = mf(ctx)
     tar, ys, core = d["tar"], d["years"], ctx.study.core
     M = d["res"][d["main"]["id"]]
-    ref, n = tar["energy_reference_year"], tar.get("energy_average_years", 5)
-    fy = [sum(M[k]["model"] for k in range(max(ref, y - n + 1), y + 1)) / len(range(max(ref, y - n + 1), y + 1)) if y >= ref else M[y]["model"] for y in ys]
+    ref = tar["energy_reference_year"]
+    revs = sorted(r for r in d["CL"] if r)
     add = lambda c, y: d["res"][c["id"]][y]["level"] - d["res"][c["id"]][y]["ereg"]
-    first = next((y for y in ys if add(d["main"], y) > 10), None)
     y1 = ys[-1]
-    t = ctx.text(s["key"], message=f"The rise in APV prices is passed into the tariff as a {n}-year average: "
-                                   f"R{add(d['main'], y1):,.0f}/MWh by {y1} in {d['main']['label']}",
-                 heading="How the driver works",
-                 bullets=[f"The tariff moves by the rand rise in the {n}-year average of the APV price since {ref}. Cost changes are recovered over several years, not in one step.",
-                          "A fall in the average is not passed through.",
-                          (f"Before {first} there is almost no change, because APV prices are flat." if first else "APV prices do not rise above the reference year, so nothing is passed through."),
-                          f"By {y1} the change is " + joinv(f"R{add(c, y1):,.0f}" for c in core) + f"/MWh in {labels(core)}."],
-                 note="Real rand. Years before the reference year are left out of the average.")
+    if tar.get("forward_looking"):
+        n = tar.get("review_lookahead_years", 4)
+        r0 = revs[0] if revs else ys[-1]
+        refs = [y for y in ys if ref <= y <= r0]
+        base = sum(M[y]["model"] for y in refs) / len(refs)
+        step, cur = [], base
+        for y in ys:
+            if y in revs:
+                w = F.window(tar, y, ys)
+                cur = max(cur, sum(M[k]["model"] for k in w) / len(w))
+            step.append(cur if y >= ref else None)
+        second = f"Average APV price of the {n} years after each review"
+        t = ctx.text(s["key"], message=f"Each review passes the coming {n} years of APV prices into the tariff: "
+                                       f"R{add(d['main'], y1):,.0f}/MWh by {y1} in {d['main']['label']}",
+                     heading="How the driver works",
+                     bullets=[f"At each review the tariff moves by the rand change in the average APV price of the {n} years that follow, against {refs[0]} to {refs[-1]}.",
+                              "A fall in the average is not passed through, so a review can add nothing. Between reviews the rates are flat in real terms."]
+                     + [f"{r} review: " + joinv(f"R{add(c, r):,.0f}" for c in core) + f"/MWh in {labels(core)}."
+                        for r in revs if add(core[-1], r) > (add(core[-1], revs[revs.index(r) - 1]) if revs.index(r) else 0) + 1]
+                     ,
+                     note=f"Real rand. The {revs[0] if revs else ''} review uses {F.window(tar, revs[0], ys)[0]} to {F.window(tar, revs[0], ys)[-1]}, and so on." if revs else "Real rand.")
+    else:
+        n = tar.get("energy_average_years", 5)
+        step = [sum(M[k]["model"] for k in range(max(ref, y - n + 1), y + 1)) / len(range(max(ref, y - n + 1), y + 1)) if y >= ref else M[y]["model"] for y in ys]
+        second = f"{n}-year average of APV price"
+        first = next((y for y in ys if add(d["main"], y) > 10), None)
+        t = ctx.text(s["key"], message=f"The rise in APV prices is passed into the tariff as a {n}-year average: "
+                                       f"R{add(d['main'], y1):,.0f}/MWh by {y1} in {d['main']['label']}",
+                     heading="How the driver works",
+                     bullets=[f"The tariff moves by the rand rise in the {n}-year average of the APV price since {ref}. Cost changes are recovered over several years, not in one step.",
+                              "A fall in the average is not passed through.",
+                              (f"Before {first} there is almost no change, because APV prices are flat." if first else "APV prices do not rise above the reference year, so nothing is passed through."),
+                              f"By {y1} the change is " + joinv(f"R{add(c, y1):,.0f}" for c in core) + f"/MWh in {labels(core)}."],
+                     note="Real rand. Years before the reference year are left out of the average.")
     sl = _new(ctx, s, t)
-    pal = ctx.style["series_colours"]
-    ctx.deck.line_chart(sl, (274320, 1536192, 5852160, 3017520), ys,
+    A = "widechart_table_text"
+    ctx.deck.line_chart(sl, ctx.deck.box(A, "chart"), ys,
                         [("APV average hourly price", [M[y]["model"] for y in ys], ctx.colour(d["main"])),
-                         (f"{n}-year average of APV price", fy, ctx.style["colours"]["brand_red"])],
-                        title=f"{d['main']['label']}: APV price and {n}-year average (R/MWh)")
-    yy = [y for y in ctx.study.table_years if y in ys and y > ref][-8:]
-    rows = [["Energy cost change passed into the tariff (R/MWh)"] + [str(y) for y in yy]]
+                         (second, step, ctx.style["colours"]["brand_red"])],
+                        title=f"{d['main']['label']}: APV price and the level passed into the tariff (R/MWh)")
+    yy = [y for y in sorted(set(revs) | {ys[-1]}) if y in ys][-6:] if tar.get("forward_looking") else [y for y in ctx.study.table_years if y in ys and y > ref][-6:]
+    rows = [["Passed into the tariff (R/MWh)"] + [str(y) for y in yy]]
     rows += [[c["label"]] + [f0(add(c, y)) for y in yy] for c in core]
-    ctx.deck.table(sl, (320040, 4663440, 9235440, 1000000), rows, widths=[3.2] + [1] * len(yy), size=9)
-    ctx.deck.bullets(sl, (6217920, 1621013, 3383280, 3000000), t["bullets"], heading=t.get("heading"), size=10)
-    ctx.deck.note(sl, t["note"], (283464, 5990000, 9326880, 230000))
+    ctx.deck.side_table_text(sl, A, rows, t["bullets"], widths=[2.6] + [1] * len(yy), heading=t.get("heading"))
+    ctx.deck.note(sl, t["note"])
     ctx.record(s["key"], "Energy cost change R/MWh", ["Scenario"] + ys, [[c["label"]] + [round(add(c, y), 1) for y in ys] for c in core])
 
 
@@ -352,8 +379,8 @@ def combined(ctx, s):
         dr = F.drivers(tar, M, col, ys)
         pc = lambda v: "-" if abs(v) < 0.0005 else f"{v * 100:+.1f}%"
         rows = [[title] + [n for n, _ in per]]
-        for lab, c in (("Approved increase above inflation", "nersa"), ("Fixed charge rebalancing", "rebal"),
-                       ("Time-of-use periods and rate structure", "tou"), ("Energy cost change (APV prices)", "energy"), ("Total change, real", "total")):
+        for lab, c in [("Approved increase above inflation", "nersa")] + ([("Fixed charge rebalancing", "rebal")] if tar.get("rebalancing") else []) + \
+                [("Time-of-use periods and rate structure", "tou"), ("Energy cost change (APV prices)", "energy"), ("Total change, real", "total")]:
             vals = []
             for _, yy in per:
                 f = 1.0
@@ -363,7 +390,9 @@ def combined(ctx, s):
             rows.append([lab] + vals)
         rows.append(["Energy charge at end of period (R/MWh)"] + [f0(dr[yy[-1]]["value"]) for _, yy in per])
         return rows
-    t = ctx.text(s["key"], message="From the approved baseline the energy charge moves with three APV drivers: rebalancing, time-of-use reviews and energy cost",
+    t = ctx.text(s["key"], message=("From the approved baseline the energy charge moves with three APV drivers: rebalancing, time-of-use reviews and energy cost"
+                                    if tar.get("rebalancing") else
+                                    "From the approved baseline the energy charge moves with two APV drivers: time-of-use reviews and energy cost"),
                  note=f"Real {tar['base_label']} rand; add inflation of {100 * tar['inflation']:.1f}% a year for nominal values. Multi-year columns show the compounded change.")
     sl = _new(ctx, s, t)
     w = [3.3] + [1] * len(per)
@@ -372,13 +401,13 @@ def combined(ctx, s):
     for col, title in tabs:
         rows = tab(col, title)
         tb = ctx.deck.table(sl, (320040, y, 9235440, 1940000), rows, widths=w, size=8)
-        for ri in (5, 6):
+        for ri in (len(rows) - 2, len(rows) - 1):
             for c in tb.rows[ri].cells:
                 for r in c.text_frame.paragraphs[0].runs:
                     r.font.bold = True
         ctx.record(s["key"], title, rows[0], rows[1:])
         y += 2101240
-    ctx.deck.note(sl, t["note"], (283464, 5640000 if len(tabs) == 2 else 3600000, 9326880, 230000))
+    ctx.deck.note(sl, t["note"])
 
 
 @slide("megaflex.pathways")
@@ -395,50 +424,191 @@ def pathways(ctx, s):
                  heading="Reading the chart",
                  bullets=[f"{ys[0]}: R{M[ys[0]]['flat']:,.0f}/MWh. {ys[1]}: R{M[ys[1]]['flat']:,.0f}/MWh after the approved increase."]
                  + [f"{y}: {three(y)}/MWh in {labels(core)}." for y in ms]
-                 + ["The tariff stays well above the model price by design: it recovers costs that the marginal price does not.",
+                 + [f"With no further change the charge stays at R{M[y1]['b_flat']:,.0f}/MWh.",
+                    "The tariff stays above the model price by design: it recovers costs that the marginal price does not.",
                     "The legacy charge and the subsidies are on top of these rates."],
                  note="Model price is the simple average of hourly prices. Decreases in the energy cost average are not passed through. Real rand.")
     sl = _new(ctx, s, t)
-    ser = [(f"Tariff: {c['label']}", [res[c["id"]][y]["flat"] for y in ys], ctx.colour(c)) for c in core] + \
+    ser = [("Tariff: no further change", [M[y]["b_flat"] for y in ys], ctx.style["series_colours"]["neutral_dark"])] + \
+          [(f"Tariff: {c['label']}", [res[c["id"]][y]["flat"] for y in ys], ctx.colour(c)) for c in core] + \
           [(f"Model price: {c['label']}", [res[c["id"]][y]["model"] for y in ys], ctx.colour(c), True) for c in core]
-    top = sorted(max(x[1]) for x in ser)
+    top = max(max(x[1]) for x in ser)
     ctx.deck.line_chart(sl, ctx.deck.box(A, "chart"), ys, ser, title="Energy charge for a flat load and model average price (R/MWh)",
-                        ymax=(int(top[-1] * 1.1 / 500) + 1) * 500 if top[-1] < 3 * top[len(core) - 1] else (int(top[len(core) - 1] * 1.5 / 500) + 1) * 500)
-    ctx.deck.bullets(sl, ctx.deck.box(A, "text"), t["bullets"], heading=t.get("heading"), size=10.5)
+                        ymax=(int(top * 1.05 / 500) + 1) * 500)
+    ctx.deck.panel(sl, ctx.deck.box(A, "text"), t["bullets"], heading=t.get("heading"))
     ctx.deck.note(sl, t["note"], (283464, 5990000, 9326880, 230000))
     ctx.record(s["key"], "Energy charge R/MWh", ["Series"] + ys, [[x[0]] + [round(v, 1) for v in x[1]] for x in ser])
 
 
-@slide("megaflex.offset")
-def offset(ctx, s):
+def _ty(d, want=(2028, 2030, 2035, 2040, 2045, 2050)):
+    ys = d["years"]
+    return [y for y in want if y in ys] or ys[-6:]
+
+
+@slide("megaflex.nochange")
+def nochange(ctx, s):
+    """Step 3: the approved tariff held flat, hour by hour against the system marginal price."""
+    d = mf(ctx)
+    tar, ys, core, res = d["tar"], d["years"], ctx.study.core, d["res"]
+    m = d["main"]
+    M = res[m["id"]]
+    snap = [y for y in (2030, 2040) if y in ys] or [ys[len(ys) // 2], ys[-1]]
+    A = "two_charts_table_text"
+    prof = {}
+    for y in snap:
+        tday = F.day_profile(F.hourly(tar, M[y]["b_rates"], d["CL"][0], y))
+        pday = F.day_profile(ctx.R.prices[m["id"]][y])
+        prof[y] = (tday, pday)
+    mid = lambda v: sum(v[10:16]) / 6.0
+    eve = lambda v: sum(v[17:22]) / 5.0
+    y2 = snap[-1]
+    t = ctx.text(s["key"], message=f"With no further change the tariff is R{mid(prof[y2][0]):,.0f}/MWh at midday in {y2}, "
+                                   f"against a marginal price of R{mid(prof[y2][1]):,.0f}/MWh ({m['label']})",
+                 bullets=[["Level. ", f"The flat-load energy charge stays at R{M[ys[-1]]['b_flat']:,.0f}/MWh in real terms, against an average marginal price of "
+                           f"R{M[snap[0]]['model']:,.0f}/MWh in {snap[0]} and R{M[y2]['model']:,.0f}/MWh in {y2}."],
+                          ["Shape. ", f"The tariff treats midday as standard and the night as off-peak. In {y2} the marginal price is lowest at midday "
+                           f"(R{mid(prof[y2][1]):,.0f}/MWh) and at night it is above the off-peak rate."],
+                          ["Implication. ", "The tariff values midday energy far above its marginal cost. That is the business case for solar on the next slide."]],
+                 note=f"Tariff is the Megaflex energy charge averaged over all days of the year by hour, real {tar['base_label']} rand, before legacy charge and subsidies. Hour shown is the hour starting.")
+    sl = _new(ctx, s, t)
+    top = max(max(max(a), max(b)) for a, b in prof.values())
+    ymax = (int(top / 500) + 1) * 500
+    for i, y in enumerate(snap[:2]):
+        ctx.deck.line_chart(sl, ctx.deck.box(A, f"chart{i + 1}"), list(range(24)),
+                            [("Megaflex energy charge, no further change", prof[y][0], ctx.style["colours"]["brand_green"]),
+                             (f"System marginal price, {m['label']}", prof[y][1], ctx.style["colours"]["brand_red"])],
+                            title=f"Average day in {y} (R/MWh)", ymax=ymax)
+    ty = _ty(d)
+    rows = [[f"R/MWh, real {tar['base_label']}"] + [str(y) for y in ty],
+            ["Megaflex energy charge, flat load"] + [f0(M[y]["b_flat"]) for y in ty]]
+    rows.append([f"Average marginal price: {m['label']}"] + [f0(M[y]["model"]) for y in ty])
+    rows.append(["Difference"] + [f0(M[y]["b_flat"] - M[y]["model"]) for y in ty])
+    tb, xb = ctx.deck.box(A, "table"), ctx.deck.box(A, "text")
+    bottom = ctx.style["chrome"]["content_bottom"]
+    rh = 200000
+    need = ctx.deck.text_height(t["bullets"], xb[2], 11)
+    ty0 = bottom - need - 60000 - rh * len(rows)
+    for sh in list(sl.shapes):
+        if sh.has_chart:
+            sh.height = Emu(min(sh.height, ty0 - 80000 - sh.top))
+    ctx.deck.table(sl, (tb[0], ty0, tb[2], rh * len(rows)), rows, widths=[2.6] + [1] * len(ty), size=9, row_height=rh)
+    ctx.deck.bullets(sl, (xb[0], bottom - need, xb[2], need), t["bullets"], size=11, max_size=11)
+    ctx.deck.note(sl, t["note"])
+    ctx.record(s["key"], "Tariff with no further change against marginal price, average day",
+               ["Series"] + [f"{h:02d}" for h in range(24)],
+               [[f"{nm} {y}"] + [round(v, 1) for v in prof[y][k]] for y in snap for k, nm in ((0, "Megaflex energy charge"), (1, "Marginal price"))])
+
+
+@slide("megaflex.solar_case")
+def solar_case(ctx, s):
+    """Step 3: what solar output avoids under the unchanged tariff against what it earns at the marginal price."""
     d = mf(ctx)
     if not d["has_pv"]:
         return False
-    ys, core, res = d["years"], ctx.study.core, d["res"]
-    M = res[d["main"]["id"]]
-    revs = [r for r in d["CL"] if r]
-    r0 = revs[0] if revs else ys[len(ys) // 2]
-    r1 = revs[1] if len(revs) > 1 else r0
-    cutp = 100 * (1 - M[r1]["pv"] / M[r0 - 1]["pv"])
-    bl = [f"In {ys[0]} a solar plant offsets R{M[ys[0]]['pv']:,.0f}/MWh of energy charge against a flat-load average of R{M[ys[0]]['flat']:,.0f}/MWh.",
-          f"After the {r0} review this is R{M[r0]['pv']:,.0f}/MWh, and R{M[r1]['pv']:,.0f}/MWh in {r1}.",
-          f"Solar still offsets more under the tariff than it earns in the model: the solar-weighted model price is R{M[r1]['model_pv']:,.0f}/MWh in {r1}."]
-    ser = [("Flat load", [M[y]["flat"] for y in ys], ctx.style["colours"]["brand_green"]),
-           ("Weighted by solar output", [M[y]["pv"] for y in ys], "E0A800")]
-    if d["has_wind"]:
-        ser.append(("Weighted by wind output", [M[y]["wind"] for y in ys], ctx.style["colours"]["brand_teal"]))
-        bl.append(f"Wind offsets R{M[r1]['wind']:,.0f}/MWh in {r1}, close to the flat-load average.")
-    t = ctx.text(s["key"], message=f"Solar output offsets {abs(cutp):.0f}% {'less' if cutp > 0 else 'more'} energy charge after the {r0} and {r1} reviews" + (", and wind keeps its value" if d["has_wind"] else ""),
-                 heading="Reading the chart", bullets=bl,
+    tar, ys, core, res = d["tar"], d["years"], ctx.study.core, d["res"]
+    m = d["main"]
+    M = res[m["id"]]
+    A = "widechart_table_text"
+    ty = _ty(d)
+    yk = 2040 if 2040 in ys else ys[-1]
+    gap = lambda c, y: res[c["id"]][y]["b_pv"] - res[c["id"]][y]["model_pv"]
+    t = ctx.text(s["key"], message=f"Unchanged tariff: solar avoids R{M[yk]['b_pv']:,.0f}/MWh in {yk}, against "
+                                   + joinv(f"R{res[c['id']][yk]['model_pv']:,.0f}" for c in core) + "/MWh at the marginal price",
+                 heading="The business case for solar",
+                 bullets=[["Avoided tariff. ", f"R{M[yk]['b_pv']:,.0f}/MWh in every year, {100 * M[yk]['b_pv'] / M[yk]['b_flat']:.0f}% of the flat-load charge, because midday is a standard period."],
+                          ["Marginal value. ", joinv(f"R{res[c['id']][yk]['model_pv']:,.0f}" for c in core) + f"/MWh in {yk} in {labels(core)}."],
+                          ["Gap. ", joinv(f"R{gap(c, yk):,.0f}" for c in core) + f"/MWh in {yk}. The business case rests on the tariff not changing."]],
                  note=d["cfg"].get("profiles_note", "Energy charge only, before legacy charge and subsidies. Real rand."))
     sl = _new(ctx, s, t)
-    ctx.deck.line_chart(sl, (274320, 1536192, 5303520, 3200400), ys, ser, title=f"{d['main']['label']}: energy charge by profile (R/MWh)")
-    ty = [y for y in sorted({ys[0], r0 - 1, r0, r1, 2040, ys[-1]}) if y in ys][:6]
-    rows = [[f"R/MWh, real {d['tar']['base_label']}"] + [str(y) for y in ty], [f"Flat load: {d['main']['label']}"] + [f0(M[y]["flat"]) for y in ty]]
-    rows += [[f"Solar: {c['label']}"] + [f0(res[c["id"]][y]["pv"]) for y in ty] for c in core]
+    ser = [("Megaflex energy charge avoided by solar, no further change", [M[y]["b_pv"] for y in ys], ctx.style["colours"]["brand_green"])] + \
+          [(f"Solar-weighted marginal price: {c['label']}", [res[c["id"]][y]["model_pv"] for y in ys], ctx.colour(c), True) for c in core]
+    ctx.deck.line_chart(sl, ctx.deck.box(A, "chart"), ys, ser, title="Value of solar output (R/MWh)")
+    rows = [["R/MWh"] + [str(y) for y in ty], ["Avoided tariff"] + [f0(M[y]["b_pv"]) for y in ty]]
+    rows += [[f"Marginal price: {c['label']}"] + [f0(res[c["id"]][y]["model_pv"]) for y in ty] for c in core]
+    rows += [[f"Gap: {c['label']}"] + [f0(gap(c, y)) for y in ty] for c in core]
+    ctx.deck.side_table_text(sl, A, rows, t["bullets"], widths=[2.2] + [1] * len(ty), heading=t.get("heading"))
+    ctx.deck.note(sl, t["note"])
+    ctx.record(s["key"], "Value of solar output R/MWh", ["Series"] + ys, [[x[0]] + [round(v, 1) for v in x[1]] for x in ser])
+
+
+def _ratio(r, a, b):
+    return r[a] / r[b] if r[b] else 0.0
+
+
+@slide("megaflex.two_views")
+def two_views(ctx, s):
+    """Step 5: time-of-use ratios with no further change and with the APV assumptions."""
+    d = mf(ctx)
+    tar, ys = d["tar"], d["years"]
+    m = d["main"]
+    M = d["res"][m["id"]]
+    revs = sorted(r for r in d["CL"] if r)
+    if not revs:
+        return False
+    A = "widechart_table_text"
+    pairs = [("High season peak to off-peak", "HP", "HO"), ("High season standard to off-peak", "HS", "HO"),
+             ("Low season peak to off-peak", "LP", "LO"), ("Low season standard to off-peak", "LS", "LO")]
+    b = tar["rates"]
+    last = revs[-1]
+    t = ctx.text(s["key"], message=f"The high season peak to off-peak ratio moves from {_ratio(b, 'HP', 'HO'):.1f} today to "
+                                   f"{_ratio(M[last], 'HP', 'HO'):.1f} after the {last} review ({m['label']})",
+                 heading="What changes between the two views",
+                 bullets=[["No further change. ", "Periods and ratios stay as approved, so the ratios are constant."],
+                          ["Periods. ", "Midday becomes off-peak, the night standard and the peak moves to the evening."],
+                          ["Ratios. ", f"The low season standard to off-peak ratio goes from {_ratio(b, 'LS', 'LO'):.2f} to {_ratio(M[last], 'LS', 'LO'):.2f}. "
+                           "Each rate moves by the rand change in the marginal price for its period."],
+                          ["Level. ", f"The flat-load charge is R{M[ys[-1]]['flat']:,.0f}/MWh in {ys[-1]} against R{M[ys[-1]]['b_flat']:,.0f}/MWh with no further change."]],
+                 note="Ratios of the energy rates. After a review a rate applies to different hours than before it.")
+    sl = _new(ctx, s, t)
+    col = [ctx.style["colours"]["brand_red"], "E0A800", ctx.style["colours"]["brand_green"], ctx.style["colours"]["brand_teal"]]
+    ser = [(lab, [_ratio(M[y], a, c) for y in ys], col[i]) for i, (lab, a, c) in enumerate(pairs)]
+    ctx.deck.line_chart(sl, ctx.deck.box(A, "chart"), ys, ser, title=f"{m['label']}: time-of-use ratios with the APV assumptions", decimals=2)
+    rows = [["Ratio", "No change"] + [f"From {r}" for r in revs]]
+    rows += [[lab, f"{_ratio(b, a, c):.2f}"] + [f"{_ratio(M[r], a, c):.2f}" for r in revs] for lab, a, c in pairs]
+    rows.append(["Flat-load charge, R/MWh", f0(M[ys[-1]]["b_flat"])] + [f0(M[r]["flat"]) for r in revs])
+    ctx.deck.side_table_text(sl, A, rows, t["bullets"], widths=[3.6] + [1] * (len(revs) + 1), heading=t.get("heading"))
+    ctx.deck.note(sl, t["note"])
+    ctx.record(s["key"], "Time-of-use ratios", ["Ratio"] + ys, [[x[0]] + [round(v, 3) for v in x[1]] for x in ser])
+
+
+@slide("megaflex.solar_loss")
+def solar_loss(ctx, s):
+    """Step 5: the energy charge avoided by solar in the two views, and the revenue at risk."""
+    d = mf(ctx)
+    if not d["has_pv"]:
+        return False
+    tar, ys, core, res = d["tar"], d["years"], ctx.study.core, d["res"]
+    m = d["main"]
+    M = res[m["id"]]
+    revs = sorted(r for r in d["CL"] if r)
+    if not revs:
+        return False
+    A = "widechart_table_text"
+    tou = lambda c, y: res[c["id"]][y]["pv"] * res[c["id"]][y]["ereg"] / res[c["id"]][y]["level"]   # reviews without the level change
+    ty = [y for y in sorted(set(revs) | {ys[-1]}) if y in ys][-5:]
+    r0 = revs[0]
+    pct = lambda a, b_: 100.0 * (a / b_ - 1)
+    low = min(M[y]["pv"] - M[y]["b_pv"] for y in ys)
+    worst = next(y for y in ys if M[y]["pv"] - M[y]["b_pv"] <= low + 5)      # first year of the largest shortfall
+    bl = [["Time-of-use reviews. ", f"With midday off-peak, solar avoids R{tou(m, r0):,.0f}/MWh instead of R{M[r0]['b_pv']:,.0f}/MWh, a loss of {abs(pct(tou(m, r0), M[r0]['b_pv'])):.0f}%."],
+          ["Energy cost change. ", "A higher level offsets part or all of it: solar avoids "
+           + joinv(f"R{res[c['id']][revs[-1]]['pv']:,.0f}" for c in core) + f"/MWh from {revs[-1]}."],
+          ["Revenue at risk. ", f"The largest shortfall in {m['label']} is R{M[worst]['b_pv'] - M[worst]['pv']:,.0f}/MWh ({abs(pct(M[worst]['pv'], M[worst]['b_pv'])):.0f}%), from {worst}."]]
     if d["has_wind"]:
-        rows.append([f"Wind: {d['main']['label']}"] + [f0(M[y]["wind"]) for y in ty])
-    ctx.deck.table(sl, (320040, 4846320, 9235440, 1060000), rows, widths=[2.4] + [1] * len(ty), size=8)
-    ctx.deck.bullets(sl, (5669280, 1621013, 3931920, 3100000), t["bullets"], heading=t.get("heading"), size=10.5)
-    ctx.deck.note(sl, t["note"], (283464, 5990000, 9326880, 230000))
-    ctx.record(s["key"], "Offset R/MWh", ["Series"] + ys, [[x[0]] + [round(v, 1) for v in x[1]] for x in ser])
+        bl.append(["Wind. ", f"R{M[revs[-1]]['wind']:,.0f}/MWh from {revs[-1]} against R{M[revs[-1]]['b_wind']:,.0f}/MWh unchanged."])
+    t = ctx.text(s["key"], message=f"The reviews cut the energy charge avoided by solar by {abs(pct(tou(m, r0), M[r0]['b_pv'])):.0f}% from {r0}; "
+                                   f"a higher tariff level offsets part of it",
+                 heading="Solar under the two views", bullets=bl,
+                 note=d["cfg"].get("profiles_note", "Energy charge only, before legacy charge and subsidies. Real rand."))
+    sl = _new(ctx, s, t)
+    ser = [("No further change", [M[y]["b_pv"] for y in ys], ctx.style["series_colours"]["neutral_dark"]),
+           (f"Time-of-use reviews only ({m['label']})", [tou(m, y) for y in ys], "E0A800", True)] + \
+          [(f"APV assumptions: {c['label']}", [res[c["id"]][y]["pv"] for y in ys], ctx.colour(c)) for c in core]
+    ctx.deck.line_chart(sl, ctx.deck.box(A, "chart"), ys, ser, title="Megaflex energy charge avoided by solar (R/MWh)")
+    rows = [["R/MWh"] + [str(y) for y in ty], ["No further change"] + [f0(M[y]["b_pv"]) for y in ty],
+            [f"Reviews only: {m['label']}"] + [f0(tou(m, y)) for y in ty]]
+    rows += [[f"APV assumptions: {c['label']}"] + [f0(res[c["id"]][y]["pv"]) for y in ty] for c in core]
+    rows += [[f"Change: {c['label']}"] + [f"{res[c['id']][y]['pv'] - res[c['id']][y]['b_pv']:+,.0f}" for y in ty] for c in core]
+    ctx.deck.side_table_text(sl, A, rows, t["bullets"], widths=[2.4] + [1] * len(ty), heading=t.get("heading"))
+    ctx.deck.note(sl, t["note"])
+    ctx.record(s["key"], "Energy charge avoided by solar R/MWh", ["Series"] + ys, [[x[0]] + [round(v, 1) for v in x[1]] for x in ser])

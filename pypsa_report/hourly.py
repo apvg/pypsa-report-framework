@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 from .data import Results, tech_of, excluded
 
-csv.field_size_limit(sys.maxsize)
+csv.field_size_limit(min(sys.maxsize, 2**31 - 1))   # C long is 32-bit on Windows
 SUMMARY = "hourly_summary.json"
 DEFAULT_H = {"Coal": 4.0, "Nuclear": 5.0, "Gas": 4.0, "Diesel peakers": 3.0, "Hydro": 3.0,
              "Pumped storage": 3.5, "CSP": 3.0, "RMIPPP": 3.0}
