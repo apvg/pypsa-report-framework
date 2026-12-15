@@ -5,11 +5,12 @@
 base_year = 2026
 base_label = "2026/27"
 inflation = 0.045
-review_years = [2030, 2035, 2040, 2045]   # time-of-use reviews
-hold_periods_after = 2040                 # reviews after this year keep the period definitions
-review_lookback_years = 3                 # model years before a review used to rank the hours
-energy_reference_year = 2027              # energy cost change is measured from this year
-energy_average_years = 5                  # length of the rolling average of the model price
+review_years = [2030, 2035, 2040]         # time-of-use and rate reviews
+forward_looking = true                    # a review uses the model years that follow it
+review_lookahead_years = 4                # e.g. the 2030 review uses 2031 to 2034
+review_lookback_years = 3                 # used only when forward_looking is false
+energy_reference_year = 2027              # energy cost change is measured from this year to the first review
+energy_average_years = 5                  # used only when forward_looking is false
 high_season_months = [6, 7, 8]
 
 # Energy rates in the base year, R/MWh. H = high demand season, L = low demand season,
@@ -48,9 +49,6 @@ L_sat = "OOOOOOOSSSSSOOOOOOSSOOOO"
 H_sun = "OOOOOOOOOOOOOOOOOOSSOOOO"
 L_sun = "OOOOOOOOOOOOOOOOOOSSOOOO"
 
-[period_overrides]    # hand corrections to the periods derived at a review
-"2030.H_wd" = "OOOOSSSSSSSSOOOOSPPPPPSS"
-
 # Regulator decisions after the base year: nominal increase on all charges, by year.
 [approved_increases]
 2027 = 0.0883
@@ -64,9 +62,8 @@ capacity_share_of_proposal = 0.30     # share of the Eskom proposal in the base 
 average_increase_previous = "12.74%"
 average_increase_base = "8.76%"
 
-[rebalancing]
-year = 2028                           # capacity charge goes to 100% of the proposal
-energy_cut = 0.056                    # real cut in energy rates in that year
+# No fixed charge rebalancing is assumed after the approved period (there is no basis for the
+# size or timing). To test one, add:  [rebalancing]  year = 2028  energy_cut = 0.056
 
 [text]
 tag = "Eskom Megaflex tariff"
@@ -80,31 +77,35 @@ applied = "Actual 2026/27 Megaflex rates for supply above 132 kV."
 basis = "Eskom tariff booklet 2026/27."
 [[method]]
 step = "2. NERSA-approved increases"
-applied = "2027/28: 8.83% on all charges, about 4% above inflation of 4.5%. Time-of-use periods, ratios and the capacity charge share stay as approved. This is the NERSA baseline, held flat in real terms."
+applied = "2027/28: 8.83% on all charges, about 4% above inflation of 4.5%. Time-of-use periods, ratios and the capacity charge share stay as approved."
 basis = "NERSA revenue decision and the R54 billion correction. Nothing is decided after March 2028."
 [[method]]
-step = "3. APV assumptions"
-applied = "Applied on top of the NERSA baseline, in the four rows below. No further real increase is assumed."
-basis = "Same drivers as APV's earlier WEPS forecasts."
+step = "3. If nothing else changes"
+applied = "The 2027/28 tariff is held flat in real terms with today's periods and ratios. It is compared hour by hour with the APV system marginal price, and the energy charge a solar plant avoids is compared with what the same output earns at the marginal price."
+basis = "Shows the mismatch between the tariff and the marginal price in the middle of the day, and the business case for solar that follows from it."
 [[method]]
-step = "  Fixed charge rebalancing"
-applied = "2028/29: the generation capacity charge rises from 30% to 100% of the Eskom proposal, from about R11 to R37/kVA/month. Energy rates are cut 5.6% in real terms."
-basis = "Eskom Retail Tariff Plan proposal. Timing is an APV assumption."
+step = "4. APV assumptions"
+applied = "Applied on top of step 2, in the three rows below. No further real increase and no further fixed charge rebalancing is assumed."
+basis = "There is no basis for the size or timing of a rebalancing."
 [[method]]
 step = "  Time-of-use reviews"
-applied = "New period definitions in 2030, 2035 and 2040. Hours are ranked on APV prices for the three years before each review, keeping today's number of peak, standard and off-peak hours."
+applied = "New period definitions in 2030, 2035 and 2040. Each review is forward-looking: hours are ranked on APV prices for the four years that follow it (2030 uses 2031 to 2034), keeping today's number of peak, standard and off-peak hours."
 basis = "APV hourly prices, main pathway. Definitions are held after 2040."
 [[method]]
 step = "  Energy cost change"
-applied = "The average energy rate moves by the rand rise in the five-year average of the APV hourly price since 2027. Decreases are not passed through."
-basis = "APV hourly prices, by pathway. The five-year average reflects how Eskom recovers cost changes over several years."
+applied = "At each review the average energy rate moves by the rand change in the APV price for the four years that follow, against 2027 to 2030. Decreases are not passed through. Between reviews the rates are flat in real terms."
+basis = "APV hourly prices, by pathway."
 [[method]]
 step = "  Rates at each review"
-applied = "Each of the six rates moves by the rand change in the APV price for its period, and all six are scaled to the level. Between reviews all six move by the same percentage."
-basis = "NERSA applies annual increases evenly across rates."
+applied = "Each of the six rates moves by the rand change in the APV price for its period, and all six are scaled to the level."
+basis = "Keeps the tariff a time-of-use allocation of energy cost."
+[[method]]
+step = "5. The two views compared"
+applied = "Steps 3 and 4 side by side: the time-of-use ratios, the flat-load energy charge, and the energy charge a solar plant avoids. The difference is the revenue at risk for solar against a business case built on the unchanged tariff."
+basis = "Solar and wind profiles from the model assumptions."
 [[method]]
 step = "Other charges"
-applied = "Legacy charge, subsidies and network charges are flat in real terms after 2027/28."
+applied = "Legacy charge, subsidies, the capacity charge and network charges are flat in real terms after 2027/28."
 basis = "Not driven by energy cost."
 
 [[decisions]]

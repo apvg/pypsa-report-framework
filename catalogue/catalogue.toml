@@ -343,6 +343,18 @@ module = "megaflex"        # South Africa only; slides in modules/megaflex/slide
   builder = "built-in"
   needs = ["prices", "tariff_inputs"]
   [[sections.slides]]
+  id = "nochange"
+  title = "No further change: tariff and marginal price"
+  archetype = "two_charts_table_text"
+  builder = "built-in"
+  needs = ["prices", "tariff_inputs"]
+  [[sections.slides]]
+  id = "solar_case"
+  title = "No further change: the solar business case"
+  archetype = "widechart_table_text"
+  builder = "built-in"
+  needs = ["prices", "tariff_inputs"]
+  [[sections.slides]]
   id = "rebalancing"
   title = "Fixed charge rebalancing"
   archetype = "chart_table_text"
@@ -385,10 +397,15 @@ module = "megaflex"        # South Africa only; slides in modules/megaflex/slide
   builder = "built-in"
   needs = ["prices", "tariff_inputs"]
   [[sections.slides]]
-  id = "offset"
-  title = "Energy charge offset by solar and wind"
-  archetype = "chart_table_text"
-  ref = 73
+  id = "two_views"
+  title = "Two views: time-of-use ratios"
+  archetype = "widechart_table_text"
+  builder = "built-in"
+  needs = ["prices", "tariff_inputs"]
+  [[sections.slides]]
+  id = "solar_loss"
+  title = "Two views: solar revenue at risk"
+  archetype = "widechart_table_text"
   builder = "built-in"
   needs = ["prices", "tariff_inputs"]
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 (December 2026)
+Megaflex module reworked: no fixed charge rebalancing by default; forward-looking reviews
+(`forward_looking`, `review_lookahead_years`); new slides for the tariff with no further
+change against the marginal price, the solar business case, and the two views compared
+(time-of-use ratios, solar revenue at risk). The solar and wind offset slide is replaced.
+
 ## 0.3.0 (December 2026)
 Layout and content changes from the December 2026 South Africa review:
 - Slides fill the page. Text grows to fit its box (`[fit]` in `style/style.toml`), table fonts
