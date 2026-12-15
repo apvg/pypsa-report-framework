@@ -554,7 +554,7 @@ def two_views(ctx, s):
                                    f"{_ratio(M[last], 'HP', 'HO'):.1f} after the {last} review ({m['label']})",
                  heading="What changes between the two views",
                  bullets=[["No further change. ", "Periods and ratios stay as approved, so the ratios are constant."],
-                          ["Periods. ", "With the APV assumptions midday becomes off-peak, the night becomes standard and the peak moves to the evening."],
+                          ["Periods. ", "Midday becomes off-peak, the night standard and the peak moves to the evening."],
                           ["Ratios. ", f"The low season standard to off-peak ratio goes from {_ratio(b, 'LS', 'LO'):.2f} to {_ratio(M[last], 'LS', 'LO'):.2f}. "
                            "Each rate moves by the rand change in the marginal price for its period."],
                           ["Level. ", f"The flat-load charge is R{M[ys[-1]]['flat']:,.0f}/MWh in {ys[-1]} against R{M[ys[-1]]['b_flat']:,.0f}/MWh with no further change."]],
@@ -565,8 +565,8 @@ def two_views(ctx, s):
     ctx.deck.line_chart(sl, ctx.deck.box(A, "chart"), ys, ser, title=f"{m['label']}: time-of-use ratios with the APV assumptions", decimals=2)
     rows = [["Ratio", "No change"] + [f"From {r}" for r in revs]]
     rows += [[lab, f"{_ratio(b, a, c):.2f}"] + [f"{_ratio(M[r], a, c):.2f}" for r in revs] for lab, a, c in pairs]
-    rows.append(["Flat-load charge (R/MWh)", f0(M[ys[-1]]["b_flat"])] + [f0(M[r]["flat"]) for r in revs])
-    ctx.deck.side_table_text(sl, A, rows, t["bullets"], widths=[2.6] + [1] * (len(revs) + 1), heading=t.get("heading"))
+    rows.append(["Flat-load charge, R/MWh", f0(M[ys[-1]]["b_flat"])] + [f0(M[r]["flat"]) for r in revs])
+    ctx.deck.side_table_text(sl, A, rows, t["bullets"], widths=[3.6] + [1] * (len(revs) + 1), heading=t.get("heading"))
     ctx.deck.note(sl, t["note"])
     ctx.record(s["key"], "Time-of-use ratios", ["Ratio"] + ys, [[x[0]] + [round(v, 3) for v in x[1]] for x in ser])
 
